@@ -48,25 +48,21 @@ export default function AnswerInput({ question, value, onChange }: Props) {
                 border: selected ? "1.5px solid var(--primary)" : "1.5px solid var(--border)",
                 borderRadius: "var(--radius-sm)",
                 cursor: isFull ? "not-allowed" : "pointer",
-                background: selected ? "var(--primary-light)" : "rgba(255,255,255,0.3)",
+                background: selected ? "var(--primary-light)" : "var(--bg-card)",
                 fontWeight: 500,
                 fontSize: 15,
                 opacity: isFull ? 0.5 : 1,
-                transition: "all 0.3s ease-out",
+                transition: "border-color var(--motion-base) var(--ease-standard), background var(--motion-base) var(--ease-standard)",
               }}
               onClick={() => { if (!isFull) onChange(label); }}
               onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !isFull) onChange(label); }}
               onMouseEnter={(e) => {
                 if (!selected && !isFull) {
-                  e.currentTarget.style.transform = "translateY(-4px)";
-                  e.currentTarget.style.boxShadow = "var(--shadow-lg)";
                   e.currentTarget.style.borderColor = "var(--primary)";
                 }
               }}
               onMouseLeave={(e) => {
                 if (!selected && !isFull) {
-                  e.currentTarget.style.transform = "";
-                  e.currentTarget.style.boxShadow = "";
                   e.currentTarget.style.borderColor = "var(--border)";
                 }
               }}
@@ -78,7 +74,7 @@ export default function AnswerInput({ question, value, onChange }: Props) {
                 flexShrink: 0,
                 background: selected ? "var(--primary)" : "transparent",
               }}>
-                {selected && <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#fff" }} />}
+                {selected && <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--bg-card)" }} />}
               </div>
               <span style={{ flex: 1 }}>{label}</span>
               {optData && (
@@ -116,24 +112,20 @@ export default function AnswerInput({ question, value, onChange }: Props) {
                 border: checked ? "1.5px solid var(--accent-green)" : "1.5px solid var(--border)",
                 borderRadius: "var(--radius-sm)",
                 cursor: "pointer",
-                background: checked ? "var(--accent-green-light)" : "rgba(255,255,255,0.3)",
+                background: checked ? "var(--accent-green-light)" : "var(--bg-card)",
                 fontWeight: 500,
                 fontSize: 15,
-                transition: "all 0.3s ease-out",
+                transition: "border-color var(--motion-base) var(--ease-standard), background var(--motion-base) var(--ease-standard)",
               }}
               onClick={toggle}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") toggle(); }}
               onMouseEnter={(e) => {
                 if (!checked) {
-                  e.currentTarget.style.transform = "translateY(-4px)";
-                  e.currentTarget.style.boxShadow = "var(--shadow-lg)";
                   e.currentTarget.style.borderColor = "var(--accent-green)";
                 }
               }}
               onMouseLeave={(e) => {
                 if (!checked) {
-                  e.currentTarget.style.transform = "";
-                  e.currentTarget.style.boxShadow = "";
                   e.currentTarget.style.borderColor = "var(--border)";
                 }
               }}
@@ -147,7 +139,7 @@ export default function AnswerInput({ question, value, onChange }: Props) {
               }}>
                 {checked && (
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M2.5 6l2.5 2.5 4.5-5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M2.5 6l2.5 2.5 4.5-5" stroke="#faf9f5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 )}
               </div>
@@ -187,29 +179,23 @@ export default function AnswerInput({ question, value, onChange }: Props) {
                 style={{
                   width: 52, height: 52, borderRadius: "50%",
                   border: active ? "1.5px solid var(--primary)" : "1.5px solid var(--border)",
-                  background: active ? "var(--primary)" : "rgba(255,255,255,0.4)",
-                  color: active ? "#fff" : "var(--text-primary)",
+                  background: active ? "var(--primary)" : "var(--bg-card)",
+                  color: active ? "var(--bg-card)" : "var(--text-primary)",
                   fontSize: 18, fontWeight: 600,
                   cursor: "pointer",
                   fontFamily: "inherit",
-                  transition: "all 0.3s ease-out",
+                  transition: "border-color var(--motion-base) var(--ease-standard), background var(--motion-base) var(--ease-standard)",
                 }}
                 onMouseEnter={(e) => {
                   if (!active) {
-                    e.currentTarget.style.transform = "translateY(-4px)";
-                    e.currentTarget.style.boxShadow = "var(--shadow-lg)";
                     e.currentTarget.style.borderColor = "var(--primary)";
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (!active) {
-                    e.currentTarget.style.transform = "";
-                    e.currentTarget.style.boxShadow = "";
                     e.currentTarget.style.borderColor = "var(--border)";
                   }
                 }}
-                onMouseDown={(e) => { e.currentTarget.style.transform = "scale(0.95)"; }}
-                onMouseUp={(e) => { e.currentTarget.style.transform = ""; }}
               >
                 {star}
               </button>

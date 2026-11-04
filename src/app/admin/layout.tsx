@@ -99,7 +99,7 @@ export default function AdminLayout({
   // 已登录，正常渲染
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b bg-white/80 backdrop-blur-md" style={{ borderColor: "var(--border-light)" }}>
+      <header className="sticky top-0 z-40 border-b" style={{ background: "var(--bg-card)", borderColor: "var(--border)" }}>
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Link
             href="/admin"

@@ -211,7 +211,7 @@ export default function SurveyDataPage() {
               {!activeStats ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="animate-pulse" style={{ height: 28, background: "var(--bg-subtle)", borderRadius: 8 }} />
+                    <div key={i} className="animate-pulse" style={{ height: 28, background: "var(--bg-subtle)", borderRadius: 6 }} />
                   ))}
                 </div>
               ) : activeStats.total === 0 ? (

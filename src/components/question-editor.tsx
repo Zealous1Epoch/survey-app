@@ -297,8 +297,8 @@ export default function QuestionEditor({ questions, onChange }: Props) {
                   <button
                     type="button"
                     onClick={() => removeImage(qi)}
-                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full text-white"
-                    style={{ background: "var(--accent)" }}
+                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full"
+                    style={{ background: "var(--accent)", color: "#faf9f5" }}
                   >
                     <X size={12} />
                   </button>

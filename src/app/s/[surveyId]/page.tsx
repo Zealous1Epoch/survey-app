@@ -250,9 +250,9 @@ export default function SurveyAnswerPage({
         <div
           style={{
             position: "fixed", top: 12, left: "50%", transform: "translateX(-50%)", zIndex: 300,
-            padding: "0.5rem 1.25rem", borderRadius: 99, fontSize: 13, fontWeight: 500,
-            background: "var(--primary)", color: "#fff", boxShadow: "var(--shadow-lg)",
-            animation: "fadeIn 0.3s ease-out",
+            padding: "0.5rem 1.25rem", borderRadius: "var(--radius-sm)", fontSize: 13, fontWeight: 500,
+            background: "var(--primary)", color: "var(--bg-card)",
+            animation: "fadeIn var(--motion-base) var(--ease-standard)",
           }}
         >
           已恢复上次未提交的作答
@@ -363,7 +363,7 @@ export default function SurveyAnswerPage({
           style={{
             position: "fixed", inset: 0, zIndex: 200,
             display: "flex", alignItems: "center", justifyContent: "center",
-            padding: "1rem", background: "rgba(0,0,0,0.85)",
+            padding: "1rem", background: "rgba(20,20,19,0.88)",
           }}
           onClick={() => setZoomImg(null)}
         >
@@ -372,7 +372,7 @@ export default function SurveyAnswerPage({
             style={{
               position: "absolute", top: 16, right: 16,
               width: 36, height: 36, borderRadius: "50%",
-              background: "rgba(255,255,255,0.15)", color: "#fff",
+              background: "rgba(245,244,237,0.14)", color: "#f5f4ed",
               display: "flex", alignItems: "center", justifyContent: "center",
               border: "none", cursor: "pointer", fontSize: 18,
             }}
@@ -382,7 +382,7 @@ export default function SurveyAnswerPage({
           <img
             src={zoomImg}
             alt="查看大图"
-            style={{ maxHeight: "90vh", maxWidth: "90vw", borderRadius: 12, objectFit: "contain" }}
+            style={{ maxHeight: "90vh", maxWidth: "90vw", borderRadius: 6, objectFit: "contain" }}
             onClick={(e) => e.stopPropagation()}
           />
         </div>
