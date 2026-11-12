@@ -7,6 +7,9 @@ const DB_PATH = path.join(DATA_DIR, "survey.db");
 
 let db: Database.Database | null = null;
 
+/** 允许的题目类型 SQL CHECK 片段——唯一来源，新增题型改这里 */
+const TYPE_CHECK = `CHECK(type IN ('choice','multi','text','rating','limited_choice','dropdown','nps','date','number','yesno'))`;
+
 export function getDb(): Database.Database {
   if (db) return db;
 
@@ -30,7 +33,7 @@ export function getDb(): Database.Database {
     CREATE TABLE IF NOT EXISTS questions (
       id TEXT PRIMARY KEY,
       survey_id TEXT NOT NULL,
-      type TEXT NOT NULL CHECK(type IN ('choice','multi','text','rating','limited_choice')),
+      type TEXT NOT NULL ${TYPE_CHECK},
       title TEXT NOT NULL,
       options TEXT DEFAULT '[]',
       required INTEGER DEFAULT 1,
@@ -67,15 +70,16 @@ export function getDb(): Database.Database {
     db.exec(`CREATE INDEX IF NOT EXISTS idx_responses_submission ON responses(submission_id)`);
   }
 
-  // Migration: expand question type CHECK constraint to include limited_choice
+  // Migration v2: 扩展题目类型 CHECK（limited_choice + 批1 五新题型）
+  // 旧 v1 迁移的库（user_version=1）只含 limited_choice，需重建表放宽约束
   // 使用 user_version 避免依赖 SQL 字符串匹配
   const version = db.pragma("user_version", { simple: true }) as number;
-  if (version < 1) {
+  if (version < 2) {
     db.exec(`
       CREATE TABLE IF NOT EXISTS questions_new (
         id TEXT PRIMARY KEY,
         survey_id TEXT NOT NULL,
-        type TEXT NOT NULL CHECK(type IN ('choice','multi','text','rating','limited_choice')),
+        type TEXT NOT NULL ${TYPE_CHECK},
         title TEXT NOT NULL,
         options TEXT DEFAULT '[]',
         required INTEGER DEFAULT 1,
@@ -90,7 +94,7 @@ export function getDb(): Database.Database {
       ALTER TABLE questions_new RENAME TO questions;
       CREATE INDEX IF NOT EXISTS idx_questions_survey ON questions(survey_id);
     `);
-    db.pragma("user_version = 1");
+    db.pragma("user_version = 2");
   }
 
 

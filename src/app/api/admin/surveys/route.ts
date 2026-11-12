@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSurveys, createSurvey } from "@/lib/db/surveys";
-import { createQuestion, QuestionType } from "@/lib/db/questions";
+import { createQuestion, type QuestionData, type QuestionType } from "@/lib/db/questions";
+import { getDb } from "@/lib/db";
 
 export async function GET() {
   try {
@@ -21,13 +22,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
     }
 
-    const survey = createSurvey({ title: title.trim(), description, redirect_url });
-
-    if (questions && Array.isArray(questions)) {
-      questions.forEach((q: { type: QuestionType; title: string; options?: (string | { label: string; limit: number })[]; required?: boolean; redirect_url?: string }, i: number) => {
-        createQuestion(survey.id, { ...q, order: i });
-      });
-    }
+    // 事务：题目写入失败时整单回滚，不留空问卷壳
+    const survey = getDb().transaction(() => {
+      const created = createSurvey({ title: title.trim(), description, redirect_url });
+      if (questions && Array.isArray(questions)) {
+        questions.forEach((q: Partial<QuestionData> & { type: QuestionType; title: string }, i: number) => {
+          createQuestion(created.id, { ...q, order: i });
+        });
+      }
+      return created;
+    })();
 
     return NextResponse.json(survey, { status: 201 });
   } catch (error) {

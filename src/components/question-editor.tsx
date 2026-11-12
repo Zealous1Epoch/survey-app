@@ -1,6 +1,7 @@
 "use client";
 
-import type { QuestionType, QuestionData, OptionItem } from "@/lib/db/questions";
+import type { QuestionType, QuestionData, OptionItem, NumberConfig } from "@/lib/question-types";
+import { OPTION_LIST_TYPES } from "@/lib/question-types";
 import { useRef, useState } from "react";
 import { Plus, X, ImagePlus, ChevronUp, ChevronDown } from "lucide-react";
 
@@ -15,6 +16,11 @@ const typeLabels: Record<QuestionType, string> = {
   text: "填空",
   rating: "评分",
   limited_choice: "限量单选",
+  dropdown: "下拉单选",
+  nps: "NPS 推荐度",
+  date: "日期",
+  number: "数字",
+  yesno: "是/否",
 };
 
 export default function QuestionEditor({ questions, onChange }: Props) {
@@ -60,32 +66,47 @@ export default function QuestionEditor({ questions, onChange }: Props) {
     onChange(updated);
   };
 
+  const optList = (q: QuestionData): OptionItem[] =>
+    Array.isArray(q.options) ? (q.options as OptionItem[]) : [];
+
   const addOption = (qi: number) => {
-    const q = questions[qi];
-    const opts = [...(q.options ?? [])] as OptionItem[];
-    update(qi, { options: [...opts, { label: "", limit: 0 }] });
+    update(qi, { options: [...optList(questions[qi]), { label: "", limit: 0 }] });
   };
 
   const updateOption = (qi: number, oi: number, label: string) => {
-    const opts = [...(questions[qi].options ?? [])] as OptionItem[];
+    const opts = optList(questions[qi]).slice();
     opts[oi] = { ...opts[oi], label };
     update(qi, { options: opts });
   };
 
   const updateOptionLimit = (qi: number, oi: number, limit: number) => {
-    const opts = [...(questions[qi].options ?? [])] as OptionItem[];
+    const opts = optList(questions[qi]).slice();
     opts[oi] = { ...opts[oi], limit };
     update(qi, { options: opts });
   };
 
   const removeOption = (qi: number, oi: number) => {
-    const opts = (questions[qi].options ?? []) as OptionItem[];
-    update(qi, { options: opts.filter((_, idx) => idx !== oi) });
+    update(qi, { options: optList(questions[qi]).filter((_, idx) => idx !== oi) });
+  };
+
+  const updateNumberCfg = (qi: number, patch: Partial<NumberConfig>) => {
+    const cur = !Array.isArray(questions[qi].options) ? ((questions[qi].options ?? {}) as NumberConfig) : {};
+    update(qi, { options: { ...cur, ...patch } });
   };
 
   const typeChange = (qi: number, type: QuestionType) => {
+    const q = questions[qi];
+    if (type === q.type) return;
+    const hasFilledOpts = optList(q).some((o) => (typeof o === "string" ? o : o.label).trim());
+    const targetHasOpts = OPTION_LIST_TYPES.includes(type);
+    // 选项类题型之间切换：保留已填选项；切到无选项题型：确认后清空
+    if (hasFilledOpts && !targetHasOpts && !confirm("切换题型会清空已填写的选项，确定继续？")) return;
     const defaults: Partial<QuestionData> = { type };
-    defaults.options = type === "choice" || type === "multi" || type === "limited_choice" ? [{ label: "", limit: 0 }] : [];
+    if (targetHasOpts) {
+      defaults.options = optList(q).length > 0 ? q.options : [{ label: "", limit: 0 } as OptionItem];
+    } else {
+      defaults.options = type === "number" ? {} : [];
+    }
     update(qi, defaults);
   };
 
@@ -223,10 +244,10 @@ export default function QuestionEditor({ questions, onChange }: Props) {
               className="input-field mb-3 text-base"
             />
 
-            {/* Options for choice/multi/limited_choice */}
-            {(q.type === "choice" || q.type === "multi" || q.type === "limited_choice") && (
+            {/* Options for choice/multi/limited_choice/dropdown */}
+            {OPTION_LIST_TYPES.includes(q.type) && (
               <div className="mb-3 space-y-2">
-                {(q.options ?? []).map((rawOpt, oi) => {
+                {optList(q).map((rawOpt, oi) => {
                   const opt = rawOpt as OptionItem;
                   return (
                     <div key={oi} className="flex items-center gap-2 flex-wrap">
@@ -281,6 +302,30 @@ export default function QuestionEditor({ questions, onChange }: Props) {
                   <Plus size={13} />
                   添加选项
                 </button>
+              </div>
+            )}
+
+            {/* Number range config */}
+            {q.type === "number" && (
+              <div className="mb-3 flex items-center gap-2">
+                <span className="text-xs flex-shrink-0" style={{ color: "var(--text-muted)" }}>范围</span>
+                <input
+                  type="number"
+                  value={(q.options && !Array.isArray(q.options) ? q.options.min : undefined) ?? ""}
+                  onChange={(e) => updateNumberCfg(qi, { min: e.target.value === "" ? undefined : Number(e.target.value) })}
+                  placeholder="最小"
+                  className="input-field text-sm py-2"
+                  style={{ width: 90 }}
+                />
+                <span style={{ color: "var(--text-muted)" }}>~</span>
+                <input
+                  type="number"
+                  value={(q.options && !Array.isArray(q.options) ? q.options.max : undefined) ?? ""}
+                  onChange={(e) => updateNumberCfg(qi, { max: e.target.value === "" ? undefined : Number(e.target.value) })}
+                  placeholder="最大"
+                  className="input-field text-sm py-2"
+                  style={{ width: 90 }}
+                />
               </div>
             )}
 
@@ -346,14 +391,6 @@ export default function QuestionEditor({ questions, onChange }: Props) {
               )}
             </div>
 
-            {/* Redirect URL */}
-            <input
-              type="text"
-              value={q.redirect_url ?? ""}
-              onChange={(e) => update(qi, { redirect_url: e.target.value })}
-              placeholder="提交后跳转地址（可选）"
-              className="input-field text-sm py-2"
-            />
           </div>
         ))}
 

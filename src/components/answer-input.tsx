@@ -8,13 +8,21 @@ function getOptionLabel(opt: string | OptionItem): string {
   return opt.label ?? "";
 }
 
+interface NumberConfig {
+  min?: number;
+  max?: number;
+}
+
 interface QuestionData {
   id: string;
   type: string;
   title: string;
-  options: (string | OptionItem)[];
+  options: (string | OptionItem)[] | NumberConfig;
   required: boolean;
-  redirect_url: string;
+}
+
+function isOptionArray(options: QuestionData["options"]): options is (string | OptionItem)[] {
+  return Array.isArray(options);
 }
 
 interface Props {
@@ -206,6 +214,143 @@ export default function AnswerInput({ question, value, onChange }: Props) {
           <span>非常不满意</span>
           <span>非常满意</span>
         </div>
+      </div>
+    );
+  }
+
+  if (t === "dropdown") {
+    const list = isOptionArray(options) ? options : [];
+    return (
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="select-field"
+        style={{ width: "100%", fontSize: 15, padding: "0.9rem 1rem" }}
+      >
+        <option value="" disabled>
+          请选择
+        </option>
+        {list.map((rawOpt, i) => {
+          const label = getOptionLabel(rawOpt);
+          return (
+            <option key={i} value={label}>
+              {label}
+            </option>
+          );
+        })}
+      </select>
+    );
+  }
+
+  if (t === "nps") {
+    const n = value === "" ? null : Number(value);
+    return (
+      <div>
+        <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
+          {Array.from({ length: 11 }, (_, i) => {
+            const active = n === i;
+            return (
+              <button
+                key={i}
+                type="button"
+                aria-label={`${i} 分`}
+                onClick={() => onChange(String(i))}
+                style={{
+                  minWidth: 44,
+                  height: 44,
+                  padding: "0 6px",
+                  borderRadius: "var(--radius-sm)",
+                  border: active ? "1.5px solid var(--primary)" : "1.5px solid var(--border)",
+                  background: active ? "var(--primary)" : "var(--bg-card)",
+                  color: active ? "var(--bg-card)" : "var(--text-primary)",
+                  fontSize: 15,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  transition: "border-color var(--motion-base) var(--ease-standard), background var(--motion-base) var(--ease-standard)",
+                }}
+                onMouseEnter={(e) => { if (!active) e.currentTarget.style.borderColor = "var(--primary)"; }}
+                onMouseLeave={(e) => { if (!active) e.currentTarget.style.borderColor = "var(--border)"; }}
+              >
+                {i}
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
+          <span>肯定不会推荐</span>
+          <span>肯定推荐</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (t === "yesno") {
+    return (
+      <div style={{ display: "flex", gap: 12 }}>
+        {["是", "否"].map((label) => {
+          const selected = value === label;
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(label)}
+              style={{
+                flex: 1,
+                padding: "1.1rem 0",
+                borderRadius: "var(--radius-sm)",
+                border: selected ? "1.5px solid var(--primary)" : "1.5px solid var(--border)",
+                background: selected ? "var(--primary-light)" : "var(--bg-card)",
+                color: selected ? "var(--primary)" : "var(--text-primary)",
+                fontSize: 17,
+                fontWeight: 500,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                transition: "border-color var(--motion-base) var(--ease-standard), background var(--motion-base) var(--ease-standard)",
+              }}
+              onMouseEnter={(e) => { if (!selected) e.currentTarget.style.borderColor = "var(--primary)"; }}
+              onMouseLeave={(e) => { if (!selected) e.currentTarget.style.borderColor = "var(--border)"; }}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (t === "date") {
+    return (
+      <input
+        type="date"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="input-field"
+        style={{ fontSize: 16, padding: "0.9rem 1rem", maxWidth: 280 }}
+      />
+    );
+  }
+
+  if (t === "number") {
+    const cfg: NumberConfig = isOptionArray(options) ? {} : (options ?? {});
+    return (
+      <div>
+        <input
+          type="number"
+          inputMode="decimal"
+          value={value}
+          min={cfg.min}
+          max={cfg.max}
+          onChange={(e) => onChange(e.target.value)}
+          className="input-field"
+          style={{ fontSize: 16, padding: "0.9rem 1rem", maxWidth: 280 }}
+        />
+        {(cfg.min !== undefined || cfg.max !== undefined) && (
+          <p style={{ marginTop: 6, fontSize: 12, color: "var(--text-muted)" }}>
+            {cfg.min ?? "-∞"} ~ {cfg.max ?? "+∞"}
+          </p>
+        )}
       </div>
     );
   }
