@@ -6,8 +6,6 @@ export interface Survey {
   title: string;
   description: string;
   redirect_url: string;
-  payment_enabled: number;
-  payment_qr: string;
   created_at: string;
 }
 
@@ -48,28 +46,20 @@ export function createSurvey(
   db.prepare(
     "INSERT INTO surveys (id, title, description, redirect_url, created_at) VALUES (?, ?, ?, ?, ?)"
   ).run(id, data.title, data.description ?? "", data.redirect_url ?? "", now);
-  return { id, title: data.title, description: data.description ?? "", redirect_url: data.redirect_url ?? "", payment_enabled: 0, payment_qr: "", created_at: now };
+  return { id, title: data.title, description: data.description ?? "", redirect_url: data.redirect_url ?? "", created_at: now };
 }
 
 export function updateSurvey(
   id: string,
-  data: {
-    title?: string;
-    description?: string;
-    redirect_url?: string;
-    payment_enabled?: number;
-    payment_qr?: string;
-  }
+  data: { title?: string; description?: string; redirect_url?: string }
 ): boolean {
   const db = getDb();
   const fields: string[] = [];
-  const values: (string | number)[] = [];
+  const values: string[] = [];
 
   if (data.title !== undefined) { fields.push("title = ?"); values.push(data.title); }
   if (data.description !== undefined) { fields.push("description = ?"); values.push(data.description); }
   if (data.redirect_url !== undefined) { fields.push("redirect_url = ?"); values.push(data.redirect_url); }
-  if (data.payment_enabled !== undefined) { fields.push("payment_enabled = ?"); values.push(data.payment_enabled); }
-  if (data.payment_qr !== undefined) { fields.push("payment_qr = ?"); values.push(data.payment_qr); }
 
   if (fields.length === 0) return false;
 

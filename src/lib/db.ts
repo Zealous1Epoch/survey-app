@@ -27,8 +27,6 @@ export function getDb(): Database.Database {
       title TEXT NOT NULL,
       description TEXT DEFAULT '',
       redirect_url TEXT DEFAULT '',
-      payment_enabled INTEGER DEFAULT 0,
-      payment_qr TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -99,14 +97,6 @@ export function getDb(): Database.Database {
     db.pragma("user_version = 2");
   }
 
-  // Migration: 提交后收款码展示（payment_enabled / payment_qr）
-  const sCols = db.pragma("table_info(surveys)") as Array<{ name: string }>;
-  if (!sCols.some((c) => c.name === "payment_enabled")) {
-    db.exec(`ALTER TABLE surveys ADD COLUMN payment_enabled INTEGER DEFAULT 0`);
-  }
-  if (!sCols.some((c) => c.name === "payment_qr")) {
-    db.exec(`ALTER TABLE surveys ADD COLUMN payment_qr TEXT DEFAULT ''`);
-  }
 
   return db;
 }

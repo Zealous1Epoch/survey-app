@@ -45,16 +45,9 @@ export async function PUT(
     }
 
     const body = await req.json();
-    const { title, description, redirect_url, payment_enabled, payment_qr, questions } = body;
+    const { title, description, redirect_url, questions } = body;
 
-    updateSurvey(id, {
-      title,
-      description,
-      redirect_url,
-      // undefined = 调用方未传该字段，保持库中原值；传了才覆盖
-      payment_enabled: payment_enabled === undefined ? undefined : payment_enabled ? 1 : 0,
-      payment_qr: payment_qr === undefined ? undefined : String(payment_qr),
-    });
+    updateSurvey(id, { title, description, redirect_url });
 
     if (questions && Array.isArray(questions)) {
       const db = getDb();
