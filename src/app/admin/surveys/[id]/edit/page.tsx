@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import QuestionEditor from "@/components/question-editor";
-import type { QuestionData } from "@/lib/db/questions";
+import type { QuestionData } from "@/lib/question-types";
 
 export default function EditSurveyPage() {
   const router = useRouter();
@@ -16,6 +16,22 @@ export default function EditSurveyPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [loadedSnapshot, setLoadedSnapshot] = useState<string | null>(null);
+
+  const snapshot = JSON.stringify({ title, description, redirectUrl, questions });
+
+  useEffect(() => {
+    if (loadedSnapshot === null) return;
+    setDirty(snapshot !== loadedSnapshot);
+  }, [snapshot, loadedSnapshot]);
+
+  useEffect(() => {
+    if (!dirty || saving) return;
+    const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [dirty, saving]);
 
   useEffect(() => {
     fetch(`/api/admin/surveys/${id}`)
@@ -28,18 +44,20 @@ export default function EditSurveyPage() {
         setTitle(data.title);
         setDescription(data.description);
         setRedirectUrl(data.redirect_url);
-        setQuestions(
-          data.questions.map((q: { id: string; type: string; title: string; options: any[]; required: boolean; redirect_url: string; image_url: string; order: number }) => ({
-            id: q.id,
-            type: q.type,
-            title: q.title,
-            options: (q.options ?? []).map((o) => typeof o === "string" ? { label: o, limit: 0 } : o as { label: string; limit: number }),
-            required: q.required,
-            redirect_url: q.redirect_url,
-            image_url: q.image_url ?? "",
-            order: q.order,
-          }))
-        );
+        const mapped = data.questions.map((q: { id: string; type: string; title: string; options: unknown; required: boolean; redirect_url: string; image_url: string; order: number }) => ({
+          id: q.id,
+          type: q.type,
+          title: q.title,
+          options: Array.isArray(q.options)
+            ? q.options.map((o) => typeof o === "string" ? { label: o, limit: 0 } : o as { label: string; limit: number })
+            : q.options ?? [],
+          required: q.required,
+          redirect_url: q.redirect_url,
+          image_url: q.image_url ?? "",
+          order: q.order,
+        }));
+        setQuestions(mapped);
+        setLoadedSnapshot(JSON.stringify({ title: data.title, description: data.description, redirectUrl: data.redirect_url, questions: mapped }));
       })
       .catch((e) => setLoadError(e.message || "加载失败，请重试"))
       .finally(() => setLoading(false));
@@ -64,12 +82,15 @@ export default function EditSurveyPage() {
         questions: questions.map((q) => ({
           ...q,
           title: q.title.trim(),
-          options: q.options?.filter((o) => (typeof o === "string" ? o : o.label).trim()) ?? [],
+          options: Array.isArray(q.options)
+            ? q.options.filter((o) => (typeof o === "string" ? o : o.label).trim())
+            : q.options ?? [],
         })),
       }),
     });
 
     if (res.ok) {
+      setDirty(false);
       router.push(`/admin/surveys/${id}`);
     } else {
       const data = await res.json();
@@ -113,9 +134,14 @@ export default function EditSurveyPage() {
           </svg>
           返回
         </a>
-        <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
-          编辑问卷
-        </h1>
+        <div className="mt-2 flex items-center justify-between">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
+            编辑问卷
+          </h1>
+          <a href={`/s/${id}`} target="_blank" rel="noreferrer" className="btn-secondary text-sm py-2 px-3">
+            预览答题页
+          </a>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

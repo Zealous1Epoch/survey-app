@@ -11,9 +11,8 @@ interface QuestionData {
   id: string;
   type: string;
   title: string;
-  options: (string | OptionItem)[];
+  options: (string | OptionItem)[] | { min?: number; max?: number };
   required: boolean;
-  redirect_url: string;
   image_url: string;
 }
 
@@ -23,6 +22,20 @@ interface SurveyData {
   redirect_url: string;
   questions: QuestionData[];
 }
+
+/** 每类题目的粗略作答用时（秒），用于开场页预计总时长 */
+const ETA_SECONDS: Record<string, number> = {
+  choice: 8,
+  limited_choice: 8,
+  dropdown: 8,
+  rating: 8,
+  nps: 8,
+  multi: 15,
+  text: 40,
+  date: 12,
+  number: 12,
+  yesno: 5,
+};
 
 export default function SurveyAnswerPage({
   params,
@@ -40,7 +53,9 @@ export default function SurveyAnswerPage({
   const [done, setDone] = useState(false);
   const [zoomImg, setZoomImg] = useState<string | null>(null);
   const [animKey, setAnimKey] = useState(0);
-  const [draftRestored, setDraftRestored] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [hasDraft, setHasDraft] = useState(false);
+  const [maxStepReached, setMaxStepReached] = useState(0);
   const autoNextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const draftKey = `survey_draft_${surveyId}`;
@@ -65,7 +80,7 @@ export default function SurveyAnswerPage({
               if (Object.keys(clean).length > 0) {
                 setValues(clean);
                 setStep(Math.min(Math.max(0, draft.step ?? 0), (data.questions?.length ?? 1) - 1));
-                setDraftRestored(true);
+                setHasDraft(true);
               }
             }
           } catch { /* 草稿损坏则忽略 */ }
@@ -75,36 +90,34 @@ export default function SurveyAnswerPage({
       .finally(() => setLoading(false));
   }, [surveyId, draftKey]);
 
-  // 答案变化时写入草稿
+  // 答案变化时写入草稿（未点开始前不落盘）
   useEffect(() => {
-    if (!survey || done) return;
+    if (!survey || done || !started) return;
     try {
       localStorage.setItem(draftKey, JSON.stringify({ values, step }));
     } catch { /* 存储满则忽略 */ }
-  }, [values, step, survey, done, draftKey]);
+  }, [values, step, survey, done, started, draftKey]);
 
   // 提交成功后清草稿
   useEffect(() => {
     if (done) { try { localStorage.removeItem(draftKey); } catch {} }
   }, [done, draftKey]);
 
-  // 答题中途关页/刷新时挽留（已有作答且未提交）
-  const hasProgress = Object.values(values).some((v) => v !== "" && v !== "[]" && v !== "0");
+  // 答题中途关页/刷新时挽留（已有作答且未提交；values 只存用户实际交互过的题，"0" 对 NPS 是有效答案）
+  const hasProgress = Object.values(values).some((v) => v !== "" && v !== "[]");
   useEffect(() => {
-    if (!hasProgress || done) return;
+    if (!hasProgress || done || !started) return;
     const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener("beforeunload", onUnload);
     return () => window.removeEventListener("beforeunload", onUnload);
-  }, [hasProgress, done]);
+  }, [hasProgress, done, started]);
 
   useEffect(() => () => { if (autoNextTimer.current) clearTimeout(autoNextTimer.current); }, []);
 
-  // 草稿恢复提示 3 秒后自动消失
+  // 记录到达过的最远题目（分段进度条允许跳回的范围）
   useEffect(() => {
-    if (!draftRestored) return;
-    const t = setTimeout(() => setDraftRestored(false), 3000);
-    return () => clearTimeout(t);
-  }, [draftRestored]);
+    setMaxStepReached((m) => Math.max(m, step));
+  }, [step]);
 
   // lightbox 支持 ESC 关闭
   useEffect(() => {
@@ -129,10 +142,12 @@ export default function SurveyAnswerPage({
   const setVal = (qid: string, val: string) => {
     setValues((prev) => ({ ...prev, [qid]: val }));
     setFieldError("");
-    // 单选/限量单选/评分：选完自动跳下一题（最后一题不自动提交）
+    // 单选/限量/评分/NPS/是否/下拉：选完自动跳下一题（最后一题不自动提交）
     if (question && !isLast && (question.id === qid)) {
-      const auto = question.type === "choice" || question.type === "limited_choice" || question.type === "rating";
-      if (auto && val && val !== "0") {
+      const auto = ["choice", "limited_choice", "rating", "nps", "yesno", "dropdown"].includes(question.type);
+      // rating 的 "0" 是未答哨兵；NPS 的 0 分是合法答案
+      const answered = val !== "" && !(question.type === "rating" && val === "0");
+      if (auto && answered) {
         if (autoNextTimer.current) clearTimeout(autoNextTimer.current);
         autoNextTimer.current = setTimeout(() => {
           setStep((s) => s + 1);
@@ -165,6 +180,83 @@ export default function SurveyAnswerPage({
     setStep((s) => Math.max(0, s - 1));
     setFieldError("");
     setAnimKey((k) => k + 1);
+  };
+
+  // 数字键快选：1-9 对应选项（单选/限量/下拉直选；多选切换；是/否 1=是 2=否）
+  const quickSelect = (idx: number): boolean => {
+    if (!question) return false;
+    const list = Array.isArray(question.options) ? question.options : [];
+    const labelOf = (opt: string | OptionItem) => (typeof opt === "string" ? opt : opt.label);
+    if (question.type === "choice" || question.type === "limited_choice" || question.type === "dropdown") {
+      const opt = list[idx];
+      if (opt === undefined) return false;
+      // 限量已选满的选项不可通过快捷键选中
+      if (typeof opt === "object" && opt.limit > 0 && (opt.remaining ?? Infinity) <= 0) return false;
+      setVal(question.id, labelOf(opt));
+      return true;
+    }
+    if (question.type === "multi") {
+      const opt = list[idx];
+      if (opt === undefined) return false;
+      const label = labelOf(opt);
+      let cur: string[] = [];
+      try {
+        const parsed = JSON.parse(values[question.id] ?? "[]");
+        if (Array.isArray(parsed)) cur = parsed;
+      } catch { cur = []; }
+      const next = cur.includes(label) ? cur.filter((x) => x !== label) : [...cur, label];
+      setVal(question.id, JSON.stringify(next));
+      return true;
+    }
+    if (question.type === "yesno") {
+      if (idx === 0) { setVal(question.id, "是"); return true; }
+      if (idx === 1) { setVal(question.id, "否"); return true; }
+    }
+    return false;
+  };
+
+  // 键盘快捷键：1-9 快选选项 · Enter 下一题 · ←/→ 上/下一题（不劫持输入控件的原生按键）
+  useEffect(() => {
+    if (!started || done || !question) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (zoomImg || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName ?? "";
+      const role = el?.getAttribute?.("role") ?? "";
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      if (/^[1-9]$/.test(e.key)) {
+        if (!typing && quickSelect(Number(e.key) - 1)) e.preventDefault();
+        return;
+      }
+      if (e.key === "Enter") {
+        // 文本域内换行、已聚焦按钮/选项的原生激活行为优先，避免双重触发
+        if (tag === "TEXTAREA" || tag === "BUTTON" || role === "radio" || role === "checkbox") return;
+        e.preventDefault();
+        handleNext();
+        return;
+      }
+      if (typing) return; // 日期/数字输入框内的 ←/→ 光标移动保留原生
+      if (e.key === "ArrowLeft") {
+        if (step > 0) { e.preventDefault(); handlePrev(); }
+      } else if (e.key === "ArrowRight") {
+        if (!isLast) { e.preventDefault(); handleNext(); }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // 开场页"重新开始"：丢弃草稿，从零作答
+  const handleRestart = () => {
+    if (autoNextTimer.current) { clearTimeout(autoNextTimer.current); autoNextTimer.current = null; }
+    try { localStorage.removeItem(draftKey); } catch { /* 忽略 */ }
+    setValues({});
+    setStep(0);
+    setMaxStepReached(0);
+    setHasDraft(false);
+    setFieldError("");
+    setStarted(true);
   };
 
   const handleSubmitAll = async () => {
@@ -215,7 +307,52 @@ export default function SurveyAnswerPage({
     );
   }
 
+  // 开场页：标题 + 说明 + 题数/预计用时，有草稿时按钮为"继续作答"
+  if (!started) {
+    const etaMinutes = Math.max(1, Math.round(
+      survey.questions.reduce((sum, q) => sum + (ETA_SECONDS[q.type] ?? 10), 0) / 60
+    ));
+    return (
+      <div className="flex min-h-screen items-center justify-center px-5" style={{ background: "var(--bg-primary)" }}>
+        <div className="card animate-in" style={{ textAlign: "center", maxWidth: 480, width: "100%" }}>
+          <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text-primary)", letterSpacing: -0.4, lineHeight: 1.3 }}>
+            {survey.title}
+          </h1>
+          {survey.description && (
+            <p style={{ marginTop: "1rem", fontSize: 14, lineHeight: 1.7, color: "var(--text-secondary)" }}>
+              {survey.description}
+            </p>
+          )}
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "2.5rem", margin: "1.75rem 0" }}>
+            <div>
+              <div style={{ fontSize: 24, fontWeight: 700, color: "var(--primary)" }}>{total}</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>题</div>
+            </div>
+            <div style={{ width: 1, height: 36, background: "var(--border)" }} />
+            <div>
+              <div style={{ fontSize: 24, fontWeight: 700, color: "var(--primary)" }}>约 {etaMinutes}</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>分钟</div>
+            </div>
+          </div>
+          <button className="btn-primary w-full" style={{ minHeight: 48 }} onClick={() => setStarted(true)}>
+            {hasDraft ? "继续作答" : "开始作答"}
+          </button>
+          {hasDraft && (
+            <button className="btn-secondary w-full" style={{ marginTop: 10, minHeight: 44 }} onClick={handleRestart}>
+              重新开始
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (done) {
+    const answeredCount = survey.questions.filter((q) => {
+      const v = values[q.id];
+      if (v === undefined || v === "" || v === "[]") return false;
+      return !(q.type === "rating" && v === "0");
+    }).length;
     return (
       <div className="flex min-h-screen items-center justify-center px-5" style={{ background: "var(--bg-primary)" }}>
         <div className="card" style={{ textAlign: "center", maxWidth: 480, width: "100%" }}>
@@ -237,27 +374,16 @@ export default function SurveyAnswerPage({
           </div>
           <h2 className="text-xl font-bold mb-2" style={{ color: "var(--primary)" }}>提交成功</h2>
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>感谢你的回答</p>
+          <p style={{ marginTop: 8, fontSize: 13, color: "var(--text-muted)" }}>已收到 {answeredCount} / {total} 题的回答</p>
         </div>
       </div>
     );
   }
 
-  const pct = total > 0 ? ((step) / total) * 100 : 0;
+  const pct = total > 0 ? ((step + 1) / total) * 100 : 0;
 
   return (
     <div style={{ background: "var(--bg-primary)", minHeight: "100vh" }}>
-      {draftRestored && (
-        <div
-          style={{
-            position: "fixed", top: 12, left: "50%", transform: "translateX(-50%)", zIndex: 300,
-            padding: "0.5rem 1.25rem", borderRadius: "var(--radius-sm)", fontSize: 13, fontWeight: 500,
-            background: "var(--primary)", color: "var(--bg-card)",
-            animation: "fadeIn var(--motion-base) var(--ease-standard)",
-          }}
-        >
-          已恢复上次未提交的作答
-        </div>
-      )}
       {/* Navbar */}
       <nav className="navbar">
         <span style={{ fontSize: 20, fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3 }}>
@@ -270,14 +396,46 @@ export default function SurveyAnswerPage({
       </nav>
 
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5" style={{ paddingTop: "calc(var(--nav-height) + 2rem)", paddingBottom: "3rem" }}>
-        {/* Progress */}
+        {/* Progress：分段进度条，点过的段可跳回 */}
         <div className="mb-8">
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>
             <span>第 {step + 1} / {total} 题</span>
             <span style={{ color: "var(--primary)", fontWeight: 600 }}>{Math.round(pct)}%</span>
           </div>
-          <div className="progress-bar">
-            <div className="progress-fill" style={{ width: `${pct}%` }} />
+          <div style={{ display: "flex", gap: 3 }}>
+            {survey.questions.map((q, idx) => {
+              const jumpable = idx !== step && idx <= maxStepReached;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  disabled={!jumpable}
+                  tabIndex={jumpable ? 0 : -1}
+                  aria-label={`第 ${idx + 1} 题`}
+                  onClick={() => {
+                    if (!jumpable) return;
+                    if (autoNextTimer.current) { clearTimeout(autoNextTimer.current); autoNextTimer.current = null; }
+                    setStep(idx);
+                    setAnimKey((k) => k + 1);
+                    setFieldError("");
+                  }}
+                  style={{
+                    flex: 1,
+                    height: idx === step ? 8 : 6,
+                    padding: 0,
+                    border: "none",
+                    borderRadius: 3,
+                    background: idx === step
+                      ? "var(--primary)"
+                      : idx <= maxStepReached
+                        ? "rgba(27, 54, 93, 0.35)"
+                        : "var(--border)",
+                    cursor: jumpable ? "pointer" : "default",
+                    transition: "background var(--motion-fast) var(--ease-standard), height var(--motion-fast) var(--ease-standard)",
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -293,9 +451,6 @@ export default function SurveyAnswerPage({
                   alt="题目图片"
                   onClick={() => setZoomImg(question.image_url)}
                 />
-                <p style={{ marginTop: 6, fontSize: 12, textAlign: "center", color: "var(--text-muted)" }}>
-                  点击图片可放大
-                </p>
               </div>
             )}
 
