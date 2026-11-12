@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import QuestionEditor from "@/components/question-editor";
-import type { QuestionData } from "@/lib/db/questions";
+import type { QuestionData } from "@/lib/question-types";
 
 export default function NewSurveyPage() {
   const router = useRouter();
@@ -13,6 +13,21 @@ export default function NewSurveyPage() {
   const [questions, setQuestions] = useState<QuestionData[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [dirty, setDirty] = useState(false);
+
+  const snapshot = JSON.stringify({ title, description, redirectUrl, questions });
+  const emptySnapshot = useRef(JSON.stringify({ title: "", description: "", redirectUrl: "", questions: [] as QuestionData[] }));
+
+  useEffect(() => {
+    setDirty(snapshot !== emptySnapshot.current);
+  }, [snapshot]);
+
+  useEffect(() => {
+    if (!dirty || saving) return;
+    const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [dirty, saving]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,13 +48,16 @@ export default function NewSurveyPage() {
         questions: questions.map((q) => ({
           ...q,
           title: q.title.trim(),
-          options: q.options?.filter((o) => (typeof o === "string" ? o : o.label).trim()) ?? [],
+          options: Array.isArray(q.options)
+            ? q.options.filter((o) => (typeof o === "string" ? o : o.label).trim())
+            : q.options ?? [],
         })),
       }),
     });
 
     if (res.ok) {
       const data = await res.json();
+      setDirty(false);
       router.push(`/admin/surveys/${data.id}`);
     } else {
       const data = await res.json();

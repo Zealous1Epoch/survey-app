@@ -128,15 +128,11 @@ export function submitBulkWithLimitCheck(
 export interface SubmissionRow {
   submission_id: string;
   submitted_at: string;
-  answers: Record<string, string>; // question_title -> value
+  answers: Record<string, string>; // question_id -> value（改标题不影响历史数据）
 }
 
 export function getSubmissions(surveyId: string): SubmissionRow[] {
   const db = getDb();
-  const questions = db
-    .prepare("SELECT id, title FROM questions WHERE survey_id = ? ORDER BY \"order\" ASC")
-    .all(surveyId) as Array<{ id: string; title: string }>;
-
   const all = db
     .prepare(
       `SELECT r.submission_id, r.question_id, r.value, r.submitted_at
@@ -150,7 +146,6 @@ export function getSubmissions(surveyId: string): SubmissionRow[] {
     submitted_at: string;
   }>;
 
-  const qMap = new Map(questions.map((q) => [q.id, q.title]));
   const grouped = new Map<string, SubmissionRow>();
 
   for (const row of all) {
@@ -161,9 +156,7 @@ export function getSubmissions(surveyId: string): SubmissionRow[] {
         answers: {},
       });
     }
-    const title = qMap.get(row.question_id) ?? row.question_id;
-    const key = title || row.question_id; // 空标题时用题目 ID 兜底
-    grouped.get(row.submission_id)!.answers[key] = row.value;
+    grouped.get(row.submission_id)!.answers[row.question_id] = row.value;
   }
 
   return Array.from(grouped.values());
@@ -197,11 +190,6 @@ export function getSubmissionsPaged(
 
   if (pageIds.length === 0) return { rows: [], total };
 
-  const questions = db
-    .prepare("SELECT id, title FROM questions WHERE survey_id = ? ORDER BY \"order\" ASC")
-    .all(surveyId) as Array<{ id: string; title: string }>;
-  const qMap = new Map(questions.map((q) => [q.id, q.title]));
-
   const placeholders = pageIds.map(() => "?").join(",");
   const answers = db
     .prepare(
@@ -225,9 +213,7 @@ export function getSubmissionsPaged(
   for (const row of answers) {
     const sub = grouped.get(row.submission_id);
     if (!sub) continue;
-    const title = qMap.get(row.question_id) ?? row.question_id;
-    const key = title || row.question_id;
-    sub.answers[key] = row.value;
+    sub.answers[row.question_id] = row.value;
   }
 
   return { rows: Array.from(grouped.values()), total };
@@ -349,8 +335,9 @@ export function getExportRows(
       "提交时间": sub.submitted_at,
     };
     for (const q of questions) {
-      const key = q.title || q.id; // 空标题时用题目 ID 兜底
-      row[key] = sanitizeExcelValue(sub.answers[key] ?? "");
+      // 列头用当前标题，取数按 question_id（改标题不丢历史答案）
+      const col = q.title || q.id;
+      row[col] = sanitizeExcelValue(sub.answers[q.id] ?? "");
     }
     return row;
   });
