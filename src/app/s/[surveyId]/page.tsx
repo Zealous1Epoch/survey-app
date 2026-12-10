@@ -66,19 +66,6 @@ function resolveFinishType(s: SurveyData): "text" | "image" | "link" {
   return (s.redirect_url ?? "").trim() ? "link" : "text";
 }
 
-/** 每类题目的粗略作答用时（秒），用于开场页预计总时长 */
-const ETA_SECONDS: Record<string, number> = {
-  choice: 8,
-  dropdown: 8,
-  rating: 8,
-  nps: 8,
-  multi: 15,
-  text: 40,
-  date: 12,
-  number: 12,
-  yesno: 5,
-};
-
 export default function SurveyAnswerPage({
   params,
 }: {
@@ -97,8 +84,6 @@ export default function SurveyAnswerPage({
   const [done, setDone] = useState(false);
   const [zoomImg, setZoomImg] = useState<string | null>(null);
   const [animKey, setAnimKey] = useState(0);
-  const [started, setStarted] = useState(false);
-  const [hasDraft, setHasDraft] = useState(false);
   const [maxStepReached, setMaxStepReached] = useState(0);
   const autoNextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -124,7 +109,6 @@ export default function SurveyAnswerPage({
               if (Object.keys(clean).length > 0) {
                 setValues(clean);
                 setStep(Math.min(Math.max(0, draft.step ?? 0), (data.questions?.length ?? 1) - 1));
-                setHasDraft(true);
               }
             }
           } catch { /* 草稿损坏则忽略 */ }
@@ -134,13 +118,13 @@ export default function SurveyAnswerPage({
       .finally(() => setLoading(false));
   }, [surveyId, draftKey]);
 
-  // 答案变化时写入草稿（未点开始前不落盘）
+  // 答案变化时写入草稿（续答静默恢复，无开场页）
   useEffect(() => {
-    if (!survey || done || !started) return;
+    if (!survey || done) return;
     try {
       localStorage.setItem(draftKey, JSON.stringify({ values, step }));
     } catch { /* 存储满则忽略 */ }
-  }, [values, step, survey, done, started, draftKey]);
+  }, [values, step, survey, done, draftKey]);
 
   // 提交成功后清草稿
   useEffect(() => {
@@ -150,11 +134,11 @@ export default function SurveyAnswerPage({
   // 答题中途关页/刷新时挽留（已有作答且未提交；values 只存用户实际交互过的题，"0" 对 NPS 是有效答案）
   const hasProgress = Object.values(values).some((v) => v !== "" && v !== "[]");
   useEffect(() => {
-    if (!hasProgress || done || !started) return;
+    if (!hasProgress || done) return;
     const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener("beforeunload", onUnload);
     return () => window.removeEventListener("beforeunload", onUnload);
-  }, [hasProgress, done, started]);
+  }, [hasProgress, done]);
 
   useEffect(() => () => { if (autoNextTimer.current) clearTimeout(autoNextTimer.current); }, []);
 
@@ -261,7 +245,7 @@ export default function SurveyAnswerPage({
 
   // 键盘快捷键：1-9 快选选项 · Enter 下一题 · ←/→ 上/下一题（不劫持输入控件的原生按键；一屏全部模式不启用）
   useEffect(() => {
-    if (!started || done || !question || survey?.answer_mode === "all") return;
+    if (done || !question || survey?.answer_mode === "all") return;
     const onKey = (e: KeyboardEvent) => {
       if (zoomImg || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       const el = e.target as HTMLElement | null;
@@ -290,18 +274,6 @@ export default function SurveyAnswerPage({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-
-  // 开场页"重新开始"：丢弃草稿，从零作答
-  const handleRestart = () => {
-    if (autoNextTimer.current) { clearTimeout(autoNextTimer.current); autoNextTimer.current = null; }
-    try { localStorage.removeItem(draftKey); } catch { /* 忽略 */ }
-    setValues({});
-    setStep(0);
-    setMaxStepReached(0);
-    setHasDraft(false);
-    setFieldError("");
-    setStarted(true);
-  };
 
   const handleSubmitAll = async () => {
     setSubmitting(true);
@@ -369,46 +341,6 @@ export default function SurveyAnswerPage({
       <div className="flex min-h-screen flex-col items-center justify-center px-5" style={{ background: "var(--bg-primary)" }}>
         <p className="mb-2 text-lg font-semibold" style={{ color: "var(--accent)" }}>{error || "登记表不存在"}</p>
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>请确认链接是否正确</p>
-      </div>
-    );
-  }
-
-  // 开场页：标题 + 说明 + 题数/预计用时，有草稿时按钮为"继续作答"
-  if (!started) {
-    const etaMinutes = Math.max(1, Math.round(
-      survey.questions.reduce((sum, q) => sum + (ETA_SECONDS[q.type] ?? 10), 0) / 60
-    ));
-    return (
-      <div className="flex min-h-screen items-center justify-center px-5" style={{ background: "var(--bg-primary)" }}>
-        <div className="card animate-in" style={{ textAlign: "center", maxWidth: 480, width: "100%" }}>
-          <h1 style={{ fontSize: 28, fontWeight: 700, color: "var(--text-primary)", letterSpacing: -0.4, lineHeight: 1.3 }}>
-            {survey.title}
-          </h1>
-          {survey.description && (
-            <p style={{ marginTop: "1rem", fontSize: 14, lineHeight: 1.7, color: "var(--text-secondary)" }}>
-              {survey.description}
-            </p>
-          )}
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "2.5rem", margin: "1.75rem 0" }}>
-            <div>
-              <div className="nums" style={{ fontSize: 24, fontWeight: 700, color: "var(--primary)" }}>{total}</div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>题</div>
-            </div>
-            <div style={{ width: 1, height: 36, background: "var(--border)" }} />
-            <div>
-              <div className="nums" style={{ fontSize: 24, fontWeight: 700, color: "var(--primary)" }}>约 {etaMinutes}</div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>分钟</div>
-            </div>
-          </div>
-          <button className="btn-primary w-full" style={{ minHeight: 48 }} onClick={() => setStarted(true)}>
-            {hasDraft ? "继续作答" : "开始作答"}
-          </button>
-          {hasDraft && (
-            <button className="btn-secondary w-full" style={{ marginTop: 10, minHeight: 44 }} onClick={handleRestart}>
-              重新开始
-            </button>
-          )}
-        </div>
       </div>
     );
   }
@@ -663,6 +595,11 @@ export default function SurveyAnswerPage({
       </nav>
 
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5" style={{ paddingTop: "calc(var(--nav-height) + 2rem)", paddingBottom: "3rem" }}>
+        {survey.description && (
+          <p style={{ marginBottom: "1.5rem", fontSize: 14, lineHeight: 1.7, color: "var(--text-secondary)" }}>
+            {survey.description}
+          </p>
+        )}
         {/* Progress：分段进度条，点过的段可跳回 */}
         <div className="mb-8">
           <div className="nums" style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>
