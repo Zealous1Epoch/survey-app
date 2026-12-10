@@ -3,6 +3,7 @@ import {
   getSurvey,
   updateSurvey,
   deleteSurvey,
+  sanitizeFinishFields,
 } from "@/lib/db/surveys";
 import { getQuestions, sanitizeQuestion } from "@/lib/db/questions";
 import { VALID_QUESTION_TYPES } from "@/lib/question-types";
@@ -12,7 +13,7 @@ import { v4 as uuid } from "uuid";
 /** 检查所有权：非 super_admin 且问卷不属于当前用户时返回 403 */
 function checkOwnership(survey: { user_id: string | null } | null, req: NextRequest): NextResponse | null {
   if (!survey) {
-    return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+    return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
   }
   const role = req.headers.get("x-user-role");
   const userId = req.headers.get("x-user-id");
@@ -56,7 +57,13 @@ export async function PUT(
     }
   }
 
-  await updateSurvey(id, { title, description, redirect_url });
+  // 提交后页/答题模式四件套：客户端传了 finish_type 才整组清洗落库（编辑页总是整组提交）
+  const finishFields =
+    body.finish_type !== undefined
+      ? sanitizeFinishFields(body)
+      : {};
+
+  await updateSurvey(id, { title, description, redirect_url, ...finishFields });
 
   // 按题目 id 做 diff（update/insert/delete），绝不整表重建——
   // questions 上有 responses 的外键级联，删题重建会级联删光答卷
@@ -130,7 +137,7 @@ export async function DELETE(
 
   const deleted = await deleteSurvey(id);
   if (!deleted) {
-    return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+    return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
   }
   return NextResponse.json({ success: true });
 }

@@ -140,4 +140,18 @@ async function initTables(p: mysql.Pool): Promise<void> {
     await p.execute(`ALTER TABLE surveys ADD COLUMN user_id VARCHAR(36) DEFAULT NULL`);
     try { await p.execute(`CREATE INDEX idx_surveys_user ON surveys(user_id)`); } catch (_) {}
   }
+
+  // 迁移：提交后页配置（finish_type: text/image/link，link 复用 redirect_url 列）+ 答题模式
+  if (!(sCols as any[]).some((c: any) => c.Field === "finish_type")) {
+    await p.execute(`ALTER TABLE surveys ADD COLUMN finish_type VARCHAR(10) NOT NULL DEFAULT 'text'`);
+  }
+  if (!(sCols as any[]).some((c: any) => c.Field === "finish_text")) {
+    await p.execute(`ALTER TABLE surveys ADD COLUMN finish_text TEXT`);
+  }
+  if (!(sCols as any[]).some((c: any) => c.Field === "finish_image")) {
+    await p.execute(`ALTER TABLE surveys ADD COLUMN finish_image VARCHAR(2000) DEFAULT ''`);
+  }
+  if (!(sCols as any[]).some((c: any) => c.Field === "answer_mode")) {
+    await p.execute(`ALTER TABLE surveys ADD COLUMN answer_mode VARCHAR(15) NOT NULL DEFAULT 'one_by_one'`);
+  }
 }

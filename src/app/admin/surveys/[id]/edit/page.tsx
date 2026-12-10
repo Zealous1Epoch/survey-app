@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import QuestionEditor from "@/components/question-editor";
+import SurveyOptions, { DEFAULT_SURVEY_OPTIONS, type SurveyOptionsValue } from "@/components/survey-options";
 import type { QuestionData } from "@/lib/db/questions";
 
 export default function EditSurveyPage() {
@@ -10,7 +11,7 @@ export default function EditSurveyPage() {
   const { id } = useParams<{ id: string }>();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [redirectUrl, setRedirectUrl] = useState("");
+  const [options, setOptions] = useState<SurveyOptionsValue>(DEFAULT_SURVEY_OPTIONS);
   const [questions, setQuestions] = useState<QuestionData[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,7 +27,16 @@ export default function EditSurveyPage() {
       .then((data) => {
         setTitle(data.title);
         setDescription(data.description ?? "");
-        setRedirectUrl(data.redirect_url ?? "");
+        setOptions({
+          answer_mode: data.answer_mode === "all" ? "all" : "one_by_one",
+          // 旧问卷回填：设过跳转地址且没写文案的，按旧行为视为「跳转链接」
+          finish_type: (data.finish_type === "image" || data.finish_type === "link")
+            ? data.finish_type
+            : (!data.finish_text && data.redirect_url ? "link" : "text"),
+          finish_text: data.finish_text ?? "",
+          finish_image: data.finish_image ?? "",
+          redirect_url: data.redirect_url ?? "",
+        });
         // 回填 id 供服务端 diff 定位存量题目；缺 id 会被当成新题重建
         setQuestions(
           data.questions.map((q: { id: string; type: string; title: string; options: string[] | { min?: number; max?: number }; required: boolean; image_url?: string; order: number }) => ({
@@ -40,7 +50,7 @@ export default function EditSurveyPage() {
           }))
         );
       })
-      .catch(() => setLoadError("问卷加载失败，请刷新重试"))
+      .catch(() => setLoadError("登记表加载失败，请刷新重试"))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -59,7 +69,11 @@ export default function EditSurveyPage() {
       body: JSON.stringify({
         title: title.trim(),
         description,
-        redirect_url: redirectUrl,
+        answer_mode: options.answer_mode,
+        finish_type: options.finish_type,
+        finish_text: options.finish_text,
+        finish_image: options.finish_image,
+        redirect_url: options.finish_type === "link" ? options.redirect_url : "",
         questions: questions.map((q) => ({
           ...q,
           title: q.title.trim(),
@@ -116,14 +130,14 @@ export default function EditSurveyPage() {
           返回
         </a>
         <h1 className="mt-2 text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
-          编辑问卷
+          编辑登记表
         </h1>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="card space-y-5">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">问卷标题 <span style={{ color: "var(--accent)" }}>*</span></label>
+            <label className="mb-1.5 block text-sm font-medium">登记表标题 <span style={{ color: "var(--accent)" }}>*</span></label>
             <input
               type="text"
               value={title}
@@ -140,16 +154,9 @@ export default function EditSurveyPage() {
               className="textarea-field"
             />
           </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">提交后跳转地址</label>
-            <input
-              type="text"
-              value={redirectUrl}
-              onChange={(e) => setRedirectUrl(e.target.value)}
-              className="input-field"
-            />
-          </div>
         </div>
+
+        <SurveyOptions value={options} onChange={(patch) => setOptions((prev) => ({ ...prev, ...patch }))} />
 
         <div className="card">
           <QuestionEditor questions={questions} onChange={setQuestions} />

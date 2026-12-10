@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { title, description, redirect_url, questions } = body;
+  const { title, description, redirect_url, questions, finish_type, finish_text, finish_image, answer_mode } = body;
 
   if (!title || !title.trim()) {
     return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
@@ -33,7 +33,16 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const survey = await createSurvey({ title: title.trim(), description, redirect_url, userId });
+  const survey = await createSurvey({
+    title: title.trim(),
+    description,
+    redirect_url,
+    finish_type,
+    finish_text,
+    finish_image,
+    answer_mode,
+    userId,
+  });
 
   if (questions && Array.isArray(questions)) {
     for (let i = 0; i < questions.length; i++) {

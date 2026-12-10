@@ -50,7 +50,7 @@ export default function AdminLayout({
               className="text-lg font-semibold tracking-tight"
               style={{ color: navColor, letterSpacing: "-0.01em" }}
             >
-              问卷月
+              访客登记系统
             </Link>
             {user?.role === "super_admin" && (
               <Link

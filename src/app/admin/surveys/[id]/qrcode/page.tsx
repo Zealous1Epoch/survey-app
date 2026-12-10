@@ -69,7 +69,7 @@ export default function QRCodePage() {
           返回数据
         </a>
         <h1 className="mt-2 text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
-          问卷二维码
+          登记表二维码
         </h1>
         <p className="mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
           {surveyTitle} — 扫码后逐题作答

@@ -6,8 +6,30 @@ export interface Survey {
   title: string;
   description: string;
   redirect_url: string;
+  finish_type: string;   // text | image | link
+  finish_text: string | null;
+  finish_image: string;
+  answer_mode: string;   // one_by_one | all
   user_id: string | null;
   created_at: string;
+}
+
+export const FINISH_TYPES = ["text", "image", "link"] as const;
+export const ANSWER_MODES = ["one_by_one", "all"] as const;
+
+/** 白名单清洗：非法值回退默认，供创建/更新接口共用 */
+export function sanitizeFinishFields(data: {
+  finish_type?: unknown;
+  finish_text?: unknown;
+  finish_image?: unknown;
+  answer_mode?: unknown;
+}) {
+  return {
+    finish_type: FINISH_TYPES.includes(data.finish_type as any) ? (data.finish_type as string) : "text",
+    finish_text: typeof data.finish_text === "string" ? data.finish_text.slice(0, 5000) : "",
+    finish_image: typeof data.finish_image === "string" ? data.finish_image.slice(0, 2000) : "",
+    answer_mode: ANSWER_MODES.includes(data.answer_mode as any) ? (data.answer_mode as string) : "one_by_one",
+  };
 }
 
 export interface SurveyWithCounts extends Survey {
@@ -49,20 +71,29 @@ export async function createSurvey(data: {
   title: string;
   description?: string;
   redirect_url?: string;
+  finish_type?: string;
+  finish_text?: string;
+  finish_image?: string;
+  answer_mode?: string;
   userId: string;
 }): Promise<Survey> {
   const db = await getDb();
   const id = uuid();
   const now = new Date().toISOString();
+  const finish = sanitizeFinishFields(data);
   await db.execute(
-    "INSERT INTO surveys (id, title, description, redirect_url, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    [id, data.title, data.description ?? "", data.redirect_url ?? "", data.userId, now]
+    "INSERT INTO surveys (id, title, description, redirect_url, finish_type, finish_text, finish_image, answer_mode, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, data.title, data.description ?? "", data.redirect_url ?? "", finish.finish_type, finish.finish_text, finish.finish_image, finish.answer_mode, data.userId, now]
   );
   return {
     id,
     title: data.title,
     description: data.description ?? "",
     redirect_url: data.redirect_url ?? "",
+    finish_type: finish.finish_type,
+    finish_text: finish.finish_text,
+    finish_image: finish.finish_image,
+    answer_mode: finish.answer_mode,
     user_id: data.userId,
     created_at: now,
   };
@@ -70,7 +101,15 @@ export async function createSurvey(data: {
 
 export async function updateSurvey(
   id: string,
-  data: { title?: string; description?: string; redirect_url?: string }
+  data: {
+    title?: string;
+    description?: string;
+    redirect_url?: string;
+    finish_type?: string;
+    finish_text?: string;
+    finish_image?: string;
+    answer_mode?: string;
+  }
 ): Promise<boolean> {
   const db = await getDb();
   const fields: string[] = [];
@@ -79,6 +118,10 @@ export async function updateSurvey(
   if (data.title !== undefined) { fields.push("title = ?"); values.push(data.title); }
   if (data.description !== undefined) { fields.push("description = ?"); values.push(data.description); }
   if (data.redirect_url !== undefined) { fields.push("redirect_url = ?"); values.push(data.redirect_url); }
+  if (data.finish_type !== undefined) { fields.push("finish_type = ?"); values.push(data.finish_type); }
+  if (data.finish_text !== undefined) { fields.push("finish_text = ?"); values.push(data.finish_text); }
+  if (data.finish_image !== undefined) { fields.push("finish_image = ?"); values.push(data.finish_image); }
+  if (data.answer_mode !== undefined) { fields.push("answer_mode = ?"); values.push(data.answer_mode); }
 
   if (fields.length === 0) return false;
 

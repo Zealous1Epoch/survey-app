@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "未配置 AI 密钥（.env 的 DEEPSEEK_API_KEY）" }, { status: 501 });
     }
     if (code === "NO_USABLE_QUESTIONS" || code === "PARSE_FAILED") {
-      return NextResponse.json({ error: "AI 返回内容无法解析为问卷，请重试或调整文档" }, { status: 502 });
+      return NextResponse.json({ error: "AI 返回内容无法解析为登记表，请重试或调整文档" }, { status: 502 });
     }
     if (code === "UPSTREAM_EMPTY" || code === "UPSTREAM_ERROR") {
       return NextResponse.json({ error: "AI 服务暂时不可用，请稍后重试" }, { status: 502 });

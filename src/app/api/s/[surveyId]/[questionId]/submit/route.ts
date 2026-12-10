@@ -16,7 +16,7 @@ export async function POST(
 
   const survey = await getSurvey(surveyId);
   if (!survey) {
-    return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+    return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
   }
 
   const body = await req.json();

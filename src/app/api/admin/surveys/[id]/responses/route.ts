@@ -7,7 +7,7 @@ import { validateAnswers } from "@/lib/answer-validation";
 
 function checkOwnership(survey: { user_id: string | null } | null, req: NextRequest): NextResponse | null {
   if (!survey) {
-    return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+    return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
   }
   const role = req.headers.get("x-user-role");
   const userId = req.headers.get("x-user-id");
@@ -47,7 +47,7 @@ export async function PUT(
     }
     const survey = await getSurvey(id);
     if (!survey) {
-      return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+      return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
     }
 
     let body: { submission_id?: unknown; answers?: unknown };

@@ -39,7 +39,7 @@ export async function extractTextFromDocxOrText(name: string, bytes: ArrayBuffer
 }
 
 const SYSTEM_PROMPT = [
-  "你是一名资深问卷设计助手。根据用户提供的文档内容，生成一份结构合理的在线问卷。",
+  "你是一名资深表单设计助手。根据用户提供的文档内容，生成一份结构合理的在线问卷。",
   "要求：",
   "1. 只输出 JSON，不要输出任何其他文字、注释或 Markdown 代码块。",
   '2. JSON 结构：{"title":"问卷标题","description":"问卷说明(可为空字符串)","questions":[{"type":"题型","title":"题干","options":["选项"],"required":true,"min":null,"max":null}]}',
@@ -150,5 +150,5 @@ export function sanitizeDraft(raw: unknown): SurveyDraft {
   }
 
   if (questions.length === 0) throw new Error("NO_USABLE_QUESTIONS");
-  return { title: title || "未命名问卷", description, questions };
+  return { title: title || "未命名登记表", description, questions };
 }

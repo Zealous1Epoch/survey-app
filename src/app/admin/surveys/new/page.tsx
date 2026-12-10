@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import QuestionEditor from "@/components/question-editor";
+import SurveyOptions, { DEFAULT_SURVEY_OPTIONS, type SurveyOptionsValue } from "@/components/survey-options";
 import type { QuestionData, QuestionType } from "@/lib/question-types";
 
 interface GenQuestion {
@@ -37,6 +38,7 @@ export default function NewSurveyPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState<QuestionData[]>([]);
+  const [options, setOptions] = useState<SurveyOptionsValue>(DEFAULT_SURVEY_OPTIONS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
@@ -101,6 +103,11 @@ export default function NewSurveyPage() {
       body: JSON.stringify({
         title: title.trim(),
         description,
+        answer_mode: options.answer_mode,
+        finish_type: options.finish_type,
+        finish_text: options.finish_text,
+        finish_image: options.finish_image,
+        redirect_url: options.redirect_url,
         questions: questions.map((q) => ({
           ...q,
           title: q.title.trim(),
@@ -127,7 +134,7 @@ export default function NewSurveyPage() {
         <div>
           <LinkBack />
           <h1 className="mt-2 text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
-            创建问卷
+            创建登记表
           </h1>
         </div>
         <button
@@ -173,7 +180,7 @@ export default function NewSurveyPage() {
               disabled={generating || (!genText.trim() && !genFile)}
               onClick={handleGenerate}
             >
-              {generating ? "生成中..." : "生成问卷"}
+              {generating ? "生成中..." : "生成题目"}
             </button>
           </div>
           {genError && (
@@ -187,7 +194,7 @@ export default function NewSurveyPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="card space-y-5">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">问卷标题 <span style={{ color: "var(--accent)" }}>*</span></label>
+            <label className="mb-1.5 block text-sm font-medium">登记表标题 <span style={{ color: "var(--accent)" }}>*</span></label>
             <input
               type="text"
               value={title}
@@ -208,6 +215,8 @@ export default function NewSurveyPage() {
           </div>
         </div>
 
+        <SurveyOptions value={options} onChange={(patch) => setOptions((prev) => ({ ...prev, ...patch }))} />
+
         <div className="card">
           <QuestionEditor questions={questions} onChange={setQuestions} />
         </div>
@@ -223,7 +232,7 @@ export default function NewSurveyPage() {
           disabled={saving}
           className="btn-primary w-full py-3 text-base"
         >
-          {saving ? "创建中..." : "创建问卷"}
+          {saving ? "创建中..." : "创建登记表"}
         </button>
       </form>
     </div>
