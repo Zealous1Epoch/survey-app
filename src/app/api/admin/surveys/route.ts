@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { title, description, redirect_url, questions, finish_type, finish_text, finish_image, answer_mode } = body;
+  const { title, description, redirect_url, questions, finish_type, finish_text, finish_image, answer_mode, title_font_size } = body;
 
   if (!title || !title.trim()) {
     return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
     finish_text,
     finish_image,
     answer_mode,
+    title_font_size,
     userId,
   });
 

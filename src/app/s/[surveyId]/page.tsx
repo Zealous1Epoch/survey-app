@@ -23,6 +23,7 @@ interface SurveyData {
   finish_text?: string | null;
   finish_image?: string;
   answer_mode?: string;   // one_by_one | all
+  title_font_size?: number; // 答题页标题字号 px，缺省回退旧硬编码 22
   questions: QuestionData[];
 }
 
@@ -56,6 +57,12 @@ function PhoneText({ text }: { text: string }) {
       {nodes}
     </p>
   );
+}
+
+/** 标题字号：服务端已钳制 16-40，这里再兜一次底，异常值回退默认 22 */
+function resolveTitleFontSize(s: SurveyData): number {
+  const n = Math.round(Number(s.title_font_size));
+  return Number.isFinite(n) && n >= 16 && n <= 40 ? n : 22;
 }
 
 /** 判定提交后页实际展示类型；兼容旧问卷（迁移后 finish_type 默认 text 但配过跳转地址的仍按跳转） */
@@ -433,7 +440,7 @@ export default function SurveyAnswerPage({
     return (
       <div style={{ background: "var(--bg-primary)", minHeight: "100vh" }}>
         <header style={{ background: "var(--bg-primary)", borderBottom: "1px solid var(--border)", padding: "2rem 1.25rem 1.5rem", textAlign: "center" }}>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3, lineHeight: 1.4 }}>
+          <h1 style={{ fontSize: resolveTitleFontSize(survey), fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3, lineHeight: 1.4 }}>
             {survey.title}
           </h1>
           {survey.description && (
@@ -565,7 +572,7 @@ export default function SurveyAnswerPage({
       {/* Header：标题+说明居中，底部即分割线 */}
       <header style={{ background: "var(--bg-primary)", borderBottom: "1px solid var(--border)", padding: "2rem 1.25rem 1.5rem", textAlign: "center" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3, lineHeight: 1.4 }}>
+          <h1 style={{ fontSize: resolveTitleFontSize(survey), fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3, lineHeight: 1.4 }}>
             {survey.title}
           </h1>
           <span style={{ fontSize: 12, color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>

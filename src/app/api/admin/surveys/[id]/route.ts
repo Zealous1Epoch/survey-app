@@ -58,10 +58,12 @@ export async function PUT(
   }
 
   // 提交后页/答题模式四件套：客户端传了 finish_type 才整组清洗落库（编辑页总是整组提交）
-  const finishFields =
+  const finishFields: Record<string, string | number> =
     body.finish_type !== undefined
-      ? sanitizeFinishFields(body)
+      ? { ...sanitizeFinishFields(body) }
       : {};
+  // 不带字号的旧客户端（如缓存的旧版编辑页）PUT 时，不重置已存的自定义字号
+  if (body.title_font_size === undefined) delete finishFields.title_font_size;
 
   await updateSurvey(id, { title, description, redirect_url, ...finishFields });
 

@@ -36,6 +36,7 @@ export default function EditSurveyPage() {
           finish_text: data.finish_text ?? "",
           finish_image: data.finish_image ?? "",
           redirect_url: data.redirect_url ?? "",
+          title_font_size: Number(data.title_font_size) || DEFAULT_SURVEY_OPTIONS.title_font_size,
         });
         // 回填 id 供服务端 diff 定位存量题目；缺 id 会被当成新题重建
         setQuestions(
@@ -69,6 +70,7 @@ export default function EditSurveyPage() {
       body: JSON.stringify({
         title: title.trim(),
         description,
+        title_font_size: options.title_font_size,
         answer_mode: options.answer_mode,
         finish_type: options.finish_type,
         finish_text: options.finish_text,

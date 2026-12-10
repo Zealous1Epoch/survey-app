@@ -8,6 +8,7 @@ export interface SurveyOptionsValue {
   finish_text: string;
   finish_image: string;
   redirect_url: string;
+  title_font_size: number;
 }
 
 export const DEFAULT_SURVEY_OPTIONS: SurveyOptionsValue = {
@@ -16,7 +17,13 @@ export const DEFAULT_SURVEY_OPTIONS: SurveyOptionsValue = {
   finish_text: "",
   finish_image: "",
   redirect_url: "",
+  title_font_size: 22,
 };
+
+// 与服务端 TITLE_FONT_SIZE_MIN/MAX 保持一致
+const FONT_MIN = 16;
+const FONT_MAX = 40;
+const FONT_DEFAULT = 22;
 
 /** 单选 chip 组：选中项描边高亮（kami 风：只变边框色，不漂浮） */
 function ChipGroup<T extends string>({
@@ -103,6 +110,41 @@ export default function SurveyOptions({
             { value: "all", label: "一屏全部", hint: "所有题在同一页滚动作答" },
           ]}
         />
+      </div>
+
+      <div>
+        <div className="mb-1.5 flex items-baseline justify-between">
+          <label className="text-sm font-medium">标题字号</label>
+          <span className="nums text-sm" style={{ color: "var(--primary)", fontWeight: 600 }}>
+            {value.title_font_size}px
+            {value.title_font_size !== FONT_DEFAULT && (
+              <button
+                type="button"
+                onClick={() => onChange({ title_font_size: FONT_DEFAULT })}
+                className="text-xs"
+                style={{ marginLeft: 10, color: "var(--text-muted)", textDecoration: "underline", textUnderlineOffset: "3px", cursor: "pointer", fontWeight: 400 }}
+              >
+                恢复默认
+              </button>
+            )}
+          </span>
+        </div>
+        <input
+          type="range"
+          min={FONT_MIN}
+          max={FONT_MAX}
+          step={1}
+          value={value.title_font_size}
+          onChange={(e) => onChange({ title_font_size: Number(e.target.value) })}
+          className="w-full"
+          style={{ accentColor: "var(--primary)", cursor: "pointer" }}
+          aria-label="答题页标题字号"
+        />
+        <div className="nums mt-1 flex justify-between text-xs" style={{ color: "var(--text-muted)" }}>
+          <span>{FONT_MIN}</span>
+          <span>答题页顶部标题的显示大小</span>
+          <span>{FONT_MAX}</span>
+        </div>
       </div>
 
       <div>

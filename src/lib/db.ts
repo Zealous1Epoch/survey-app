@@ -154,4 +154,8 @@ async function initTables(p: mysql.Pool): Promise<void> {
   if (!(sCols as any[]).some((c: any) => c.Field === "answer_mode")) {
     await p.execute(`ALTER TABLE surveys ADD COLUMN answer_mode VARCHAR(15) NOT NULL DEFAULT 'one_by_one'`);
   }
+  // 迁移：答题页标题字号（px），默认 22 与旧硬编码一致
+  if (!(sCols as any[]).some((c: any) => c.Field === "title_font_size")) {
+    await p.execute(`ALTER TABLE surveys ADD COLUMN title_font_size INT NOT NULL DEFAULT 22`);
+  }
 }

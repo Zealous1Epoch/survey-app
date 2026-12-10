@@ -10,12 +10,16 @@ export interface Survey {
   finish_text: string | null;
   finish_image: string;
   answer_mode: string;   // one_by_one | all
+  title_font_size: number; // 答题页标题字号 px
   user_id: string | null;
   created_at: string;
 }
 
 export const FINISH_TYPES = ["text", "image", "link"] as const;
 export const ANSWER_MODES = ["one_by_one", "all"] as const;
+export const DEFAULT_TITLE_FONT_SIZE = 22; // 与答题页旧硬编码一致
+export const TITLE_FONT_SIZE_MIN = 16;
+export const TITLE_FONT_SIZE_MAX = 40;
 
 /** 白名单清洗：非法值回退默认，供创建/更新接口共用 */
 export function sanitizeFinishFields(data: {
@@ -23,12 +27,18 @@ export function sanitizeFinishFields(data: {
   finish_text?: unknown;
   finish_image?: unknown;
   answer_mode?: unknown;
+  title_font_size?: unknown;
 }) {
+  const n = Math.round(Number(data.title_font_size));
   return {
     finish_type: FINISH_TYPES.includes(data.finish_type as any) ? (data.finish_type as string) : "text",
     finish_text: typeof data.finish_text === "string" ? data.finish_text.slice(0, 5000) : "",
     finish_image: typeof data.finish_image === "string" ? data.finish_image.slice(0, 2000) : "",
     answer_mode: ANSWER_MODES.includes(data.answer_mode as any) ? (data.answer_mode as string) : "one_by_one",
+    title_font_size:
+      Number.isFinite(n) && n >= TITLE_FONT_SIZE_MIN && n <= TITLE_FONT_SIZE_MAX
+        ? n
+        : DEFAULT_TITLE_FONT_SIZE,
   };
 }
 
@@ -75,6 +85,7 @@ export async function createSurvey(data: {
   finish_text?: string;
   finish_image?: string;
   answer_mode?: string;
+  title_font_size?: unknown;
   userId: string;
 }): Promise<Survey> {
   const db = await getDb();
@@ -82,8 +93,8 @@ export async function createSurvey(data: {
   const now = new Date().toISOString();
   const finish = sanitizeFinishFields(data);
   await db.execute(
-    "INSERT INTO surveys (id, title, description, redirect_url, finish_type, finish_text, finish_image, answer_mode, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [id, data.title, data.description ?? "", data.redirect_url ?? "", finish.finish_type, finish.finish_text, finish.finish_image, finish.answer_mode, data.userId, now]
+    "INSERT INTO surveys (id, title, description, redirect_url, finish_type, finish_text, finish_image, answer_mode, title_font_size, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, data.title, data.description ?? "", data.redirect_url ?? "", finish.finish_type, finish.finish_text, finish.finish_image, finish.answer_mode, finish.title_font_size, data.userId, now]
   );
   return {
     id,
@@ -94,6 +105,7 @@ export async function createSurvey(data: {
     finish_text: finish.finish_text,
     finish_image: finish.finish_image,
     answer_mode: finish.answer_mode,
+    title_font_size: finish.title_font_size,
     user_id: data.userId,
     created_at: now,
   };
@@ -109,11 +121,12 @@ export async function updateSurvey(
     finish_text?: string;
     finish_image?: string;
     answer_mode?: string;
+    title_font_size?: number;
   }
 ): Promise<boolean> {
   const db = await getDb();
   const fields: string[] = [];
-  const values: (string | undefined)[] = [];
+  const values: (string | number | undefined)[] = [];
 
   if (data.title !== undefined) { fields.push("title = ?"); values.push(data.title); }
   if (data.description !== undefined) { fields.push("description = ?"); values.push(data.description); }
@@ -122,6 +135,7 @@ export async function updateSurvey(
   if (data.finish_text !== undefined) { fields.push("finish_text = ?"); values.push(data.finish_text); }
   if (data.finish_image !== undefined) { fields.push("finish_image = ?"); values.push(data.finish_image); }
   if (data.answer_mode !== undefined) { fields.push("answer_mode = ?"); values.push(data.answer_mode); }
+  if (data.title_font_size !== undefined) { fields.push("title_font_size = ?"); values.push(data.title_font_size); }
 
   if (fields.length === 0) return false;
 

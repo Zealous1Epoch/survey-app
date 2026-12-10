@@ -103,6 +103,7 @@ export default function NewSurveyPage() {
       body: JSON.stringify({
         title: title.trim(),
         description,
+        title_font_size: options.title_font_size,
         answer_mode: options.answer_mode,
         finish_type: options.finish_type,
         finish_text: options.finish_text,
