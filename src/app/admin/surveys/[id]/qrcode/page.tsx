@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import QRCodeCard from "@/components/qrcode-card";
+import { BASE_PATH } from "@/lib/base-path";
 
 export default function QRCodePage() {
   const { id } = useParams<{ id: string }>();
@@ -117,7 +118,7 @@ export default function QRCodePage() {
 
       {/* Single QR for the whole survey */}
       <div className="mx-auto max-w-sm">
-        <QRCodeCard url={`${baseUrl}/checkin/s/${id}`} title={surveyTitle} />
+        <QRCodeCard url={`${baseUrl}${BASE_PATH}/s/${id}`} title={surveyTitle} />
       </div>
     </div>
   );

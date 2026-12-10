@@ -3,6 +3,7 @@ import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { v4 as uuid } from "uuid";
 import sharp from "sharp";
+import { BASE_PATH } from "@/lib/base-path";
 
 // 允许的扩展名白名单（GIF 透传时使用，防止客户端伪造后缀落盘）
 const ALLOWED_EXTENSIONS = new Set(["jpg", "jpeg", "png", "gif", "webp"]);
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
 
     await writeFile(path.join(uploadsDir, filename), output);
 
-    return NextResponse.json({ url: `/checkin/uploads/${filename}` });
+    return NextResponse.json({ url: `${BASE_PATH}/uploads/${filename}` });
   } catch (error) {
     console.error("文件上传失败:", error);
     return NextResponse.json({ error: "文件上传失败" }, { status: 500 });

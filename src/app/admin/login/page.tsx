@@ -2,6 +2,7 @@
 
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { BASE_PATH } from "@/lib/base-path";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -23,8 +24,9 @@ function LoginForm() {
     });
 
     if (res.ok) {
+      // window.location 不经过 Next 路由，basePath 不会自动生效，必须手动拼接
       const redirect = searchParams.get("redirect") ?? "/admin";
-      window.location.href = redirect;
+      window.location.href = BASE_PATH + redirect;
     } else {
       const data = await res.json();
       setError(data.error ?? "登录失败");
