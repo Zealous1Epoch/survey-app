@@ -346,11 +346,6 @@ export default function SurveyAnswerPage({
   }
 
   if (done) {
-    const answeredCount = survey.questions.filter((q) => {
-      const v = values[q.id];
-      if (v === undefined || v === "" || v === "[]") return false;
-      return !(q.type === "rating" && v === "0");
-    }).length;
     const fType = resolveFinishType(survey);
     const finishText = (survey.finish_text ?? "").trim();
     const finishImage = (survey.finish_image ?? "").trim();
@@ -390,7 +385,6 @@ export default function SurveyAnswerPage({
                 }}
                 onClick={() => setZoomImg(finishImage)}
               />
-              <p className="nums" style={{ marginTop: 12, fontSize: 13, color: "var(--text-muted)" }}>已收到 {answeredCount} / {total} 题的回答</p>
             </div>
           ) : fType === "link" ? (
             <div>
@@ -410,12 +404,10 @@ export default function SurveyAnswerPage({
           ) : finishText ? (
             <div style={{ textAlign: "left" }}>
               <PhoneText text={finishText} />
-              <p className="nums" style={{ marginTop: 16, fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>已收到 {answeredCount} / {total} 题的回答</p>
             </div>
           ) : (
             <div>
               <p className="text-sm" style={{ color: "var(--text-secondary)" }}>感谢你的回答</p>
-              <p className="nums" style={{ marginTop: 8, fontSize: 13, color: "var(--text-muted)" }}>已收到 {answeredCount} / {total} 题的回答</p>
             </div>
           )}
         </div>
@@ -438,29 +430,20 @@ export default function SurveyAnswerPage({
 
   // ===== 一屏全部模式：所有题在同一页滚动作答 =====
   if (isAll) {
-    const answeredCount = survey.questions.filter((q) => {
-      const v = values[q.id];
-      if (v === undefined || v === "" || v === "[]") return false;
-      return !(q.type === "rating" && v === "0");
-    }).length;
     return (
       <div style={{ background: "var(--bg-primary)", minHeight: "100vh" }}>
-        <nav className="navbar">
-          <span style={{ fontSize: 20, fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3 }}>
+        <header style={{ background: "var(--bg-primary)", borderBottom: "1px solid var(--border)", padding: "2rem 1.25rem 1.5rem", textAlign: "center" }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3, lineHeight: 1.4 }}>
             {survey.title}
-          </span>
-          <span className="nums" style={{ fontSize: 13, color: "var(--text-muted)" }}>
-            已答 {answeredCount} / {total}
-          </span>
-        </nav>
-
-        <div className="mx-auto max-w-2xl px-5" style={{ paddingTop: "calc(var(--nav-height) + 1.5rem)", paddingBottom: "2rem" }}>
+          </h1>
           {survey.description && (
-            <p style={{ marginBottom: "1.5rem", fontSize: 14, lineHeight: 1.7, color: "var(--text-secondary)" }}>
+            <p style={{ marginTop: 8, fontSize: 14, lineHeight: 1.7, color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
               {survey.description}
             </p>
           )}
+        </header>
 
+        <div className="mx-auto max-w-2xl px-5" style={{ paddingTop: "1.5rem", paddingBottom: "2rem" }}>
           {survey.questions.map((q, idx) => (
             <div key={q.id} id={`q-anchor-${q.id}`} className="card" style={{ marginBottom: 16 }}>
               <QuestionBadge type={q.type} />
@@ -540,10 +523,6 @@ export default function SurveyAnswerPage({
           >
             {submitting ? "提交中..." : "提交"}
           </button>
-
-          <div style={{ textAlign: "center", paddingTop: "2rem", paddingBottom: "1rem" }}>
-            <span className="badge">由MuGuang提供支持</span>
-          </div>
         </div>
 
         {zoomImg && (
@@ -583,23 +562,25 @@ export default function SurveyAnswerPage({
 
   return (
     <div style={{ background: "var(--bg-primary)", minHeight: "100vh" }}>
-      {/* Navbar */}
-      <nav className="navbar">
-        <span style={{ fontSize: 20, fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3 }}>
-          {survey.title}
-        </span>
-        <span style={{ fontSize: 13, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--primary)", display: "inline-block" }} />
-          进行中
-        </span>
-      </nav>
-
-      <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5" style={{ paddingTop: "calc(var(--nav-height) + 2rem)", paddingBottom: "3rem" }}>
+      {/* Header：标题+说明居中，底部即分割线 */}
+      <header style={{ background: "var(--bg-primary)", borderBottom: "1px solid var(--border)", padding: "2rem 1.25rem 1.5rem", textAlign: "center" }}>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--primary)", letterSpacing: -0.3, lineHeight: 1.4 }}>
+            {survey.title}
+          </h1>
+          <span style={{ fontSize: 12, color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap" }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--primary)", display: "inline-block" }} />
+            进行中
+          </span>
+        </div>
         {survey.description && (
-          <p style={{ marginBottom: "1.5rem", fontSize: 14, lineHeight: 1.7, color: "var(--text-secondary)" }}>
+          <p style={{ marginTop: 8, fontSize: 14, lineHeight: 1.7, color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
             {survey.description}
           </p>
         )}
+      </header>
+
+      <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-5" style={{ paddingTop: "1.5rem", paddingBottom: "3rem" }}>
         {/* Progress：分段进度条，点过的段可跳回 */}
         <div className="mb-8">
           <div className="nums" style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 13, color: "var(--text-muted)", fontWeight: 500 }}>
@@ -716,11 +697,6 @@ export default function SurveyAnswerPage({
               </button>
             </div>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div style={{ textAlign: "center", paddingTop: "3rem", paddingBottom: "1rem" }}>
-          <span className="badge">由MuGuang提供支持</span>
         </div>
       </div>
 

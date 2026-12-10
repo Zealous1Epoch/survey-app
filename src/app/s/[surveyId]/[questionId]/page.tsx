@@ -83,13 +83,6 @@ export default function AnswerPage({
           />
         </div>
       )}
-
-      {/* Bottom brand */}
-      <div className="mt-auto pt-12 pb-4 text-center">
-        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-          由MuGuang提供支持
-        </p>
-      </div>
     </div>
   );
 }
