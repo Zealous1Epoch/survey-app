@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const BASE_PATH = "/survey";
+const BASE_PATH = "/checkin";
 const PUBLIC_PATHS = ["/admin/login", "/api/admin/login"];
 
 function getSecret(): Uint8Array {

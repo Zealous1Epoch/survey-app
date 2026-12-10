@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
 
     await writeFile(path.join(uploadsDir, filename), output);
 
-    return NextResponse.json({ url: `/survey/uploads/${filename}` });
+    return NextResponse.json({ url: `/checkin/uploads/${filename}` });
   } catch (error) {
     console.error("文件上传失败:", error);
     return NextResponse.json({ error: "文件上传失败" }, { status: 500 });

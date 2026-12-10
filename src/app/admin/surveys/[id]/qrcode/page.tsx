@@ -117,7 +117,7 @@ export default function QRCodePage() {
 
       {/* Single QR for the whole survey */}
       <div className="mx-auto max-w-sm">
-        <QRCodeCard url={`${baseUrl}/survey/s/${id}`} title={surveyTitle} />
+        <QRCodeCard url={`${baseUrl}/checkin/s/${id}`} title={surveyTitle} />
       </div>
     </div>
   );
