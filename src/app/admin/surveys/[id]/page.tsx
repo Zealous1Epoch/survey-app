@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import SubmissionDrawer from "@/components/submission-drawer";
-import { OverviewGrid, QuestionStatDetail, formatCellValue, typeLabel } from "@/components/survey-stats";
-import type { QStat, StatQuestion } from "@/components/survey-stats";
+import { QuestionStatDetail, formatCellValue, typeLabel } from "@/components/survey-stats";
+import type { QStat } from "@/components/survey-stats";
 
 interface QuestionInfo {
   id: string;
@@ -40,8 +40,6 @@ export default function SurveyDataPage() {
   const [page, setPage] = useState(1);
   const [stats, setStats] = useState<Record<string, QStat>>({});
   const [activeQ, setActiveQ] = useState<string>("");
-  const [viewMode, setViewMode] = useState<"overview" | "perQuestion">("overview");
-  const [overview, setOverview] = useState<StatQuestion[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [surveyTitle, setSurveyTitle] = useState("");
@@ -86,20 +84,6 @@ export default function SurveyDataPage() {
     loadSubmissions(page).catch((e) => setLoadError(e instanceof Error ? e.message : "加载失败"));
   }, [loadSubmissions, page]);
 
-  // 概览模式：一次性拉全部题目统计（数据变动后 setOverview(null) 失效重取）
-  useEffect(() => {
-    if (viewMode !== "overview" || overview) return;
-    (async () => {
-      try {
-        const data = await check(await fetch(`/api/survey-admin/surveys/${id}/stats`));
-        setOverview(Array.isArray(data) ? (data as StatQuestion[]) : []);
-      } catch (e) {
-        setLoadError(e instanceof Error ? e.message : "加载失败");
-        setOverview([]);
-      }
-    })();
-  }, [viewMode, overview, id]);
-
   // 当前题统计按需加载（已缓存则跳过；删除/清空后 setStats({}) 使缓存失效）
   useEffect(() => {
     if (!activeQ || stats[activeQ]) return;
@@ -135,7 +119,6 @@ export default function SurveyDataPage() {
         return;
       }
       setStats({});
-      setOverview(null);
       if (submissions.length === 1 && page > 1) {
         // 删掉本页最后一条 → 回退一页（page 变化会自动重新拉取）
         setPage((p) => p - 1);
@@ -156,7 +139,6 @@ export default function SurveyDataPage() {
         return;
       }
       setStats({});
-      setOverview(null);
       if (page !== 1) {
         setPage(1);
       } else {
@@ -234,42 +216,6 @@ export default function SurveyDataPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {/* View toggle */}
-          <div className="inline-flex rounded-md p-0.5" style={{ background: "var(--bg-subtle)" }}>
-            {([["overview", "概览"], ["perQuestion", "逐题"]] as const).map(([m, label]) => (
-              <button
-                key={m}
-                onClick={() => setViewMode(m)}
-                className="rounded-md px-4 py-1.5 text-sm font-medium transition-colors"
-                style={
-                  viewMode === m
-                    ? { background: "var(--bg-card)", color: "var(--text-primary)" }
-                    : { background: "transparent", color: "var(--text-muted)" }
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {viewMode === "overview" ? (
-            !overview ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {questions.map((q) => (
-                  <div key={q.id} className="card animate-pulse" style={{ height: 150 }} />
-                ))}
-              </div>
-            ) : (
-              <OverviewGrid
-                questions={overview}
-                onOpen={(qid) => {
-                  setActiveQ(qid);
-                  setViewMode("perQuestion");
-                }}
-              />
-            )
-          ) : (
-            <>
           {/* Quick stats tabs */}
           <div className="flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
             {questions.map((q) => (
@@ -329,8 +275,6 @@ export default function SurveyDataPage() {
                 />
               )}
             </div>
-          )}
-            </>
           )}
 
           {/* Pivot table: one row per person */}
@@ -475,7 +419,6 @@ export default function SurveyDataPage() {
           onSaved={() => {
             // 答案变了统计就得重算；列表也刷一遍
             setStats({});
-            setOverview(null);
             loadSubmissions(page).catch(() => {});
           }}
         />

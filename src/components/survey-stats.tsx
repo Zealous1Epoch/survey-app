@@ -1,6 +1,6 @@
 "use client";
 
-/** 数据页展示组件：概览卡片网格 + 单题统计明细（按题型精修） */
+/** 数据页展示组件：单题统计明细（按题型精修） */
 
 export interface QStat {
   total: number;
@@ -97,15 +97,6 @@ function barEntries(q: StatQuestion, stats: QStat): Array<[string, number]> {
   return Object.entries(stats.values).sort((a, b) => b[1] - a[1]);
 }
 
-function topBar(q: StatQuestion, stats: QStat): { label: string; count: number; pct: number } | null {
-  const den = stats.total;
-  if (den <= 0) return null;
-  const entries = barEntries(q, stats).filter(([, c]) => c > 0);
-  if (entries.length === 0) return null;
-  const [label, count] = entries.reduce((best, cur) => (cur[1] > best[1] ? cur : best));
-  return { label, count, pct: Math.round((count / den) * 100) };
-}
-
 function ratingAvg(stats: QStat): number | null {
   let sum = 0;
   let n = 0;
@@ -148,141 +139,6 @@ function numberStats(stats: QStat): { count: number; avg: number; min: number; m
     max: Math.max(...parts),
   };
 }
-
-/** 概览卡片的每题一句话摘要 */
-function summarize(q: StatQuestion): { big: string; unit?: string; sub: string } {
-  const den = q.stats.total;
-  switch (q.type) {
-    case "rating": {
-      const avg = ratingAvg(q.stats);
-      return { big: avg === null ? "-" : String(avg), sub: `平均分 · 5 分制 · ${den} 人作答` };
-    }
-    case "nps": {
-      const nps = npsStats(q.stats);
-      if (!nps) return { big: "-", sub: "暂无回答" };
-      const s = nps.score > 0 ? `+${nps.score}` : String(nps.score);
-      return { big: s, sub: `净推荐值 · 推荐 ${nps.promo} / 贬损 ${nps.detr}` };
-    }
-    case "number": {
-      const ns = numberStats(q.stats);
-      if (!ns) return { big: "-", sub: "暂无回答" };
-      return { big: String(ns.avg), sub: `平均 · 范围 ${ns.min} ~ ${ns.max}` };
-    }
-    case "text": {
-      const kinds = Object.keys(q.stats.values).length;
-      const first = Object.entries(q.stats.values).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-      const sample = first.length > 18 ? first.slice(0, 18) + "…" : first;
-      return { big: String(den), unit: "条", sub: sample ? `最常见："${sample}"` : "暂无回答" };
-    }
-    case "multi": {
-      const freq = multiFreq(q.stats);
-      const t = topBar({ ...q, type: "choice" }, freq);
-      if (!t) return { big: "-", sub: "暂无回答" };
-      return { big: `${t.pct}%`, sub: `${den} 人中 ${t.count} 人选「${t.label}」` };
-    }
-    case "date": {
-      const keys = Object.keys(q.stats.values).sort();
-      return { big: keys.length > 0 ? keys[0] : "-", sub: `最早日期 · 共 ${den} 份回答` };
-    }
-    default: {
-      const t = topBar(q, q.stats);
-      if (!t) return { big: "-", sub: "暂无回答" };
-      return { big: `${t.pct}%`, sub: `${den} 人中 ${t.count} 人选「${t.label}」` };
-    }
-  }
-}
-
-/** 横向小条形组（概览卡片内嵌用） */
-function MiniBars({ q, stats, limit = 3 }: { q: StatQuestion; stats: QStat; limit?: number }) {
-  const entries = barEntries(q, stats).filter(([, c]) => c > 0).slice(0, limit);
-  if (entries.length === 0) return null;
-  const max = Math.max(...entries.map(([, c]) => c));
-  return (
-    <div className="mt-3 space-y-1.5">
-      {entries.map(([label, count]) => (
-        <div key={label} className="flex items-center gap-2">
-          <span className="w-20 flex-shrink-0 truncate text-xs" style={{ color: "var(--text-secondary)" }} title={label}>
-            {label}
-          </span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-md" style={{ background: "var(--bg-subtle)" }}>
-            <div
-              className="h-full rounded-md"
-              style={{ width: `${Math.max(Math.round((count / max) * 100), 6)}%`, background: "var(--primary)" }}
-            />
-          </div>
-          <span className="nums w-8 flex-shrink-0 text-right text-xs" style={{ color: "var(--text-muted)" }}>
-            {count}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** 概览模式：每题一张摘要卡，点击跳逐题明细 */
-export function OverviewGrid({
-  questions,
-  onOpen,
-}: {
-  questions: StatQuestion[];
-  onOpen: (id: string) => void;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {questions.map((q, i) => {
-        const s = summarize(q);
-        const showBars =
-          (q.type === "choice" || q.type === "dropdown" || q.type === "limited_choice" || q.type === "multi" || q.type === "yesno") &&
-          q.stats.total > 0;
-        return (
-          <button
-            key={q.id}
-            onClick={() => onOpen(q.id)}
-            className="card text-left transition-colors"
-            style={{ padding: "1.1rem 1.25rem" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "var(--primary)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = "var(--border)";
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className="nums rounded-md px-1.5 py-0.5 text-[11px]"
-                style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}
-              >
-                {i + 1}
-              </span>
-              <span className="truncate text-sm font-medium">{q.title}</span>
-              <span
-                className="ml-auto flex-shrink-0 rounded-md px-1.5 py-0.5 text-[11px]"
-                style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}
-              >
-                {typeLabel(q.type)}
-              </span>
-            </div>
-            <div className="mt-3 flex items-baseline gap-1.5">
-              <span className="nums text-3xl font-bold" style={{ color: "var(--primary)", letterSpacing: "-0.02em" }}>
-                {s.big}
-              </span>
-              {s.unit && (
-                <span className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                  {s.unit}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 truncate text-xs" style={{ color: "var(--text-muted)" }} title={s.sub}>
-              {s.sub}
-            </p>
-            {showBars && <MiniBars q={q} stats={q.stats} />}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** 单题明细主体（按题型精修渲染） */
 export function QuestionStatDetail({ question, stats }: { question: StatQuestion; stats: QStat }) {
   const t = question.type;
