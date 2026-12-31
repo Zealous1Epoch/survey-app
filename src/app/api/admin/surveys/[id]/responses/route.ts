@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSurvey } from "@/lib/db/surveys";
 import { getQuestions } from "@/lib/db/questions";
 import { getUserById } from "@/lib/db/users";
-import { getSubmissionsPaged, deleteSubmission, clearResponses, updateSubmission } from "@/lib/db/responses";
+import { getSubmissionsPaged, deleteSubmission, deleteSubmissions, clearResponses, updateSubmission } from "@/lib/db/responses";
 import { validateAnswers } from "@/lib/answer-validation";
 
 function checkOwnership(survey: { user_id: string | null } | null, req: NextRequest): NextResponse | null {
@@ -110,6 +110,22 @@ export async function DELETE(
   const survey = await getSurvey(id);
   const err = checkOwnership(survey, req);
   if (err) return err;
+
+  const idsParam = req.nextUrl.searchParams.get("submission_ids");
+  if (idsParam) {
+    const ids = idsParam
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (ids.length === 0) {
+      return NextResponse.json({ error: "缺少 submission_ids" }, { status: 400 });
+    }
+    if (ids.length > 500) {
+      return NextResponse.json({ error: "单次最多删除 500 条" }, { status: 400 });
+    }
+    const deleted = await deleteSubmissions(id, ids);
+    return NextResponse.json({ success: true, deleted });
+  }
 
   const submissionId = req.nextUrl.searchParams.get("submission_id");
 

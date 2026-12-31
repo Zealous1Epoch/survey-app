@@ -271,6 +271,18 @@ export async function deleteSubmission(surveyId: string, submissionId: string): 
   return (result as any).affectedRows > 0;
 }
 
+/** 批量删除若干份答卷，返回实际删掉的行数 */
+export async function deleteSubmissions(surveyId: string, submissionIds: string[]): Promise<number> {
+  if (submissionIds.length === 0) return 0;
+  const db = await getDb();
+  const placeholders = submissionIds.map(() => "?").join(", ");
+  const [result] = await db.execute(
+    `DELETE FROM responses WHERE survey_id = ? AND submission_id IN (${placeholders})`,
+    [surveyId, ...submissionIds]
+  );
+  return (result as any).affectedRows ?? 0;
+}
+
 export async function clearResponses(surveyId: string): Promise<boolean> {
   const db = await getDb();
   const [result] = await db.execute(

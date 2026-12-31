@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import SubmissionDrawer from "@/components/submission-drawer";
@@ -43,6 +43,8 @@ export default function SurveyDataPage() {
   const [surveyTitle, setSurveyTitle] = useState("");
   const [me, setMe] = useState<{ username: string; role: string } | null>(null);
   const [viewSub, setViewSub] = useState<SubmissionRow | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const selectAllRef = useRef<HTMLInputElement>(null);
   // 搜索：query 是输入框即时值，q 是防抖后的生效值；scope 为 "all" 或题目 id
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
@@ -105,6 +107,17 @@ export default function SurveyDataPage() {
     loadSubmissions(page).catch((e) => setLoadError(e instanceof Error ? e.message : "加载失败"));
   }, [loadSubmissions, page]);
 
+  useEffect(() => {
+    setSelected(new Set());
+  }, [page, q, scope]);
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate =
+        selected.size > 0 && selected.size < submissions.length;
+    }
+  }, [selected, submissions.length]);
+
   const handleExport = () => {
     window.open(`/api/survey-admin/surveys/${id}/export`, "_blank");
   };
@@ -120,6 +133,12 @@ export default function SurveyDataPage() {
         alert("删除失败，请刷新后重试");
         return;
       }
+      setSelected((prev) => {
+        if (!prev.has(submissionId)) return prev;
+        const next = new Set(prev);
+        next.delete(submissionId);
+        return next;
+      });
       if (submissions.length === 1 && page > 1) {
         // 删掉本页最后一条 → 回退一页（page 变化会自动重新拉取）
         setPage((p) => p - 1);
@@ -146,6 +165,47 @@ export default function SurveyDataPage() {
       }
     } catch {
       alert("网络错误，清空失败");
+    }
+  };
+
+  const toggleOne = (sid: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(sid)) next.delete(sid);
+      else next.add(sid);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelected((prev) =>
+      submissions.length > 0 && submissions.every((s) => prev.has(s.submission_id))
+        ? new Set()
+        : new Set(submissions.map((s) => s.submission_id))
+    );
+  };
+
+  const handleBatchDelete = async () => {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    if (!confirm('确定删除选中的' + ids.length + '条回答？此操作不可恢复。')) return;
+    try {
+      const res = await fetch(
+        `/api/survey-admin/surveys/${id}/responses?submission_ids=${encodeURIComponent(ids.join(","))}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        alert('删除失败，请刷新后重试');
+        return;
+      }
+      setSelected(new Set());
+      if (submissions.length === ids.length && page > 1) {
+        setPage((p) => p - 1);
+      } else {
+        await loadSubmissions(page);
+      }
+    } catch {
+      alert('网络错误，删除失败');
     }
   };
 
@@ -190,6 +250,11 @@ export default function SurveyDataPage() {
               </svg>
               导出 Excel
             </button>
+            {selected.size > 0 && (
+              <button onClick={handleBatchDelete} className="btn-danger text-xs sm:text-sm px-3 sm:px-4">
+                删除所选（{selected.size}）
+              </button>
+            )}
             {allTotal > 0 && (
               <button onClick={handleClearAll} className="btn-danger text-xs sm:text-sm px-3 sm:px-4">
                 清空回答
@@ -288,8 +353,19 @@ export default function SurveyDataPage() {
               <table className="w-full text-center text-xs sm:text-sm">
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--border)" }}>
+                    <th className="w-10 px-2 sm:px-3 py-3 text-xs font-medium sticky left-0 z-10" style={{ background: "var(--bg-card)" }}>
+                      <input
+                        ref={selectAllRef}
+                        type="checkbox"
+                        checked={submissions.length > 0 && submissions.every((s) => selected.has(s.submission_id))}
+                        onChange={toggleAll}
+                        className="cursor-pointer align-middle"
+                        style={{ accentColor: "var(--primary)" }}
+                        aria-label="选择全部"
+                      />
+                    </th>
                     <th
-                      className="px-3 sm:px-5 py-3 text-xs font-medium sticky left-0 z-10"
+                      className="px-3 sm:px-5 py-3 text-xs font-medium sticky left-10 z-10"
                       style={{ color: "var(--text-muted)", background: "var(--bg-card)" }}
                     >
                       #
@@ -323,8 +399,18 @@ export default function SurveyDataPage() {
                         cursor: "pointer",
                       }}
                     >
+                      <td className="w-10 px-2 sm:px-3 py-3 sticky left-0 z-10 bg-[color:var(--bg-card)] group-hover:bg-[color:var(--bg-subtle)] transition-colors" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selected.has(sub.submission_id)}
+                          onChange={() => toggleOne(sub.submission_id)}
+                          className="cursor-pointer align-middle"
+                          style={{ accentColor: "var(--primary)" }}
+                          aria-label="选择该行"
+                        />
+                      </td>
                       <td
-                        className="nums px-3 sm:px-5 py-3 font-medium sticky left-0 z-10 bg-[color:var(--bg-card)] group-hover:bg-[color:var(--bg-subtle)] transition-colors"
+                        className="nums px-3 sm:px-5 py-3 font-medium sticky left-10 z-10 bg-[color:var(--bg-card)] group-hover:bg-[color:var(--bg-subtle)] transition-colors"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {(page - 1) * PAGE_SIZE + i + 1}
