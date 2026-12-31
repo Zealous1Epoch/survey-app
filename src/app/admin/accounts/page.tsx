@@ -59,7 +59,7 @@ export default function AccountsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("确定删除此账号？该账号的问卷将转移给超级管理员。")) return;
+    if (!confirm("确定删除此账号？该账号的登记表将转移给超级管理员。")) return;
     const res = await fetch("/api/survey-admin/accounts", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },

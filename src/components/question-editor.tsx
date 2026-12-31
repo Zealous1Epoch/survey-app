@@ -262,7 +262,7 @@ export default function QuestionEditor({ questions, onChange }: Props) {
               type="text"
               value={q.redirect_url ?? ""}
               onChange={(e) => update(qi, { redirect_url: e.target.value })}
-              placeholder="提交后跳转地址（可选，留空使用问卷默认）"
+              placeholder="提交后跳转地址（可选，留空使用登记表默认）"
               className="input-field text-xs"
             />
           </div>

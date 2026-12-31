@@ -12,10 +12,10 @@ import {
   QuestionType,
 } from "@/lib/db/questions";
 
-/** 检查所有权：非 super_admin 且问卷不属于当前用户时返回 403 */
+/** 检查所有权：非 super_admin 且登记表不属于当前用户时返回 403 */
 function checkOwnership(survey: { user_id: string | null } | null, req: NextRequest): NextResponse | null {
   if (!survey) {
-    return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+    return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
   }
   const role = req.headers.get("x-user-role");
   const userId = req.headers.get("x-user-id");
@@ -73,7 +73,7 @@ export async function DELETE(
 
   const deleted = await deleteSurvey(id);
   if (!deleted) {
-    return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+    return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
   }
   return NextResponse.json({ success: true });
 }

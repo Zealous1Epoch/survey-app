@@ -4,7 +4,7 @@ import { getSubmissions, deleteSubmission, clearResponses } from "@/lib/db/respo
 
 function checkOwnership(survey: { user_id: string | null } | null, req: NextRequest): NextResponse | null {
   if (!survey) {
-    return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+    return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
   }
   const role = req.headers.get("x-user-role");
   const userId = req.headers.get("x-user-id");

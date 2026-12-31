@@ -91,14 +91,14 @@ export default function EditSurveyPage() {
           返回
         </a>
         <h1 className="mt-2 text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
-          编辑问卷
+          编辑登记表
         </h1>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="card space-y-5">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">问卷标题 <span style={{ color: "var(--accent)" }}>*</span></label>
+            <label className="mb-1.5 block text-sm font-medium">登记表标题 <span style={{ color: "var(--accent)" }}>*</span></label>
             <input
               type="text"
               value={title}

@@ -64,7 +64,7 @@ export default function SurveyDataPage() {
   };
 
   const handleClearAll = async () => {
-    if (!confirm("确定清空该问卷的所有回答？此操作不可恢复。")) return;
+    if (!confirm("确定清空该登记表的所有回答？此操作不可恢复。")) return;
     await fetch(`/api/survey-admin/surveys/${id}/responses`, { method: "DELETE" });
     setSubmissions([]);
   };
@@ -124,7 +124,7 @@ export default function SurveyDataPage() {
 
       {questions.length === 0 ? (
         <div className="card py-16 text-center" style={{ background: "var(--bg-subtle)", border: "1px dashed var(--border)" }}>
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>该问卷没有题目</p>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>该登记表没有题目</p>
         </div>
       ) : (
         <div className="space-y-6">

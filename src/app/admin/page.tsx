@@ -20,7 +20,7 @@ export default function AdminPage() {
   }, []);
 
   const handleDelete = async (id: string) => {
-    if (!confirm("确定删除此问卷？所有题目和回答数据将被删除。")) return;
+    if (!confirm("确定删除此登记表？所有题目和回答数据将被删除。")) return;
     await fetch(`/api/survey-admin/surveys/${id}`, { method: "DELETE" });
     fetchSurveys();
   };
@@ -33,14 +33,14 @@ export default function AdminPage() {
             Surveys
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
-            问卷列表
+            登记表列表
           </h1>
         </div>
         <Link href="/admin/surveys/new" className="btn-primary text-sm sm:text-base px-4 sm:px-8">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="mr-1 sm:mr-1.5">
             <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
-          <span className="hidden sm:inline">创建问卷</span>
+          <span className="hidden sm:inline">创建登记表</span>
           <span className="sm:hidden">新建</span>
         </Link>
       </div>
@@ -55,13 +55,13 @@ export default function AdminPage() {
         <div className="card py-20 text-center" style={{ background: "var(--bg-subtle)", border: "1px dashed var(--border)" }}>
           <p className="mb-2 text-5xl">&#128221;</p>
           <p className="mb-1 text-lg font-medium" style={{ color: "var(--text-primary)" }}>
-            还没有问卷
+            还没有登记表
           </p>
           <p className="mb-5 text-sm" style={{ color: "var(--text-secondary)" }}>
-            创建你的第一份问卷，生成二维码，开始收集数据
+            创建你的第一份登记表，生成二维码，开始收集数据
           </p>
           <Link href="/admin/surveys/new" className="btn-primary">
-            创建第一个问卷
+            创建第一个登记表
           </Link>
         </div>
       ) : (

@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   const count = await getUserCount();
   if (count === 0) {
     const user = await createUser({ username, password, role: "super_admin" });
-    // 将已有的孤儿问卷分配给此用户
+    // 将已有的孤儿登记表分配给此用户
     await assignOrphanSurveys(user.id);
     const token = await signToken({ userId: user.id, username: user.username, role: user.role });
 

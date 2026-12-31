@@ -15,7 +15,7 @@ export interface SurveyWithCounts extends Survey {
   response_count: number;
 }
 
-/** 获取问卷列表，可选按 userId 过滤 */
+/** 获取登记表列表，可选按 userId 过滤 */
 export async function getSurveys(userId?: string): Promise<SurveyWithCounts[]> {
   const db = await getDb();
   let sql = `SELECT s.*,

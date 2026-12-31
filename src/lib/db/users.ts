@@ -93,7 +93,7 @@ export async function updatePassword(id: string, newPassword: string): Promise<b
 /** 删除用户 */
 export async function deleteUser(id: string): Promise<boolean> {
   const db = await getDb();
-  // 将该用户的问卷重新分配给第一个 super_admin
+  // 将该用户的登记表重新分配给第一个 super_admin
   const [superAdmins] = await db.execute(
     "SELECT id FROM users WHERE role = 'super_admin' ORDER BY created_at ASC LIMIT 1"
   );
@@ -109,7 +109,7 @@ export async function deleteUser(id: string): Promise<boolean> {
   return (result as any).affectedRows > 0;
 }
 
-/** 将没有归属的问卷分配给指定用户 */
+/** 将没有归属的登记表分配给指定用户 */
 export async function assignOrphanSurveys(userId: string): Promise<number> {
   const db = await getDb();
   const [result] = await db.execute(
