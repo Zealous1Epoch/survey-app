@@ -291,7 +291,7 @@ export default function SurveyDataPage() {
             )
           ) : (
             <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: "touch" }}>
-              <table className="w-full text-left text-xs sm:text-sm">
+              <table className="w-full text-center text-xs sm:text-sm">
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--border)" }}>
                     <th
