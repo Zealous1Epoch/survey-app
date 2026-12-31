@@ -105,29 +105,53 @@ export async function getSubmissions(surveyId: string): Promise<SubmissionRow[]>
 export async function getSubmissionsPaged(
   surveyId: string,
   limit: number,
-  offset: number
-): Promise<{ rows: SubmissionRow[]; total: number }> {
+  offset: number,
+  filter?: { q?: string; field?: string }
+): Promise<{ rows: SubmissionRow[]; total: number; totalAll: number }> {
   const db = await getDb();
 
+  // 搜索：答案值模糊匹配；field 为空串＝全部题目都算命中
+  const q = (filter?.q ?? "").trim().slice(0, 100);
+  const field = filter?.field && filter.field !== "all" ? filter.field : "";
+  let cond = "survey_id = ? AND submission_id != ''";
+  const params: (string | number)[] = [surveyId];
+  if (q) {
+    const like = "%" + q.replace(/[\\%_]/g, (m) => "\\" + m) + "%";
+    cond += field
+      ? " AND submission_id IN (SELECT submission_id FROM responses WHERE survey_id = ? AND question_id = ? AND value LIKE ?)"
+      : " AND submission_id IN (SELECT submission_id FROM responses WHERE survey_id = ? AND value LIKE ?)";
+    params.push(surveyId);
+    if (field) params.push(field);
+    params.push(like);
+  }
+
   const [cntRows] = await db.execute(
-    `SELECT COUNT(DISTINCT submission_id) AS total
-     FROM responses WHERE survey_id = ? AND submission_id != ''`,
-    [surveyId]
+    `SELECT COUNT(DISTINCT submission_id) AS total FROM responses WHERE ${cond}`,
+    params
   );
   const total = Number((cntRows as Array<{ total: number }>)[0]?.total ?? 0);
+  let totalAll = total;
+  if (q) {
+    const [allRows] = await db.execute(
+      `SELECT COUNT(DISTINCT submission_id) AS total
+       FROM responses WHERE survey_id = ? AND submission_id != ''`,
+      [surveyId]
+    );
+    totalAll = Number((allRows as Array<{ total: number }>)[0]?.total ?? 0);
+  }
 
   // LIMIT/OFFSET 在预处理语句里绑定不可靠，此处入参已在路由层 parseInt+钳位，直接内插
   const [pageRows] = await db.execute(
     `SELECT submission_id, MAX(submitted_at) AS submitted_at
      FROM responses
-     WHERE survey_id = ? AND submission_id != ''
+     WHERE ${cond}
      GROUP BY submission_id
      ORDER BY submitted_at DESC
      LIMIT ${limit} OFFSET ${offset}`,
-    [surveyId]
+    params
   );
   const pageIds = pageRows as Array<{ submission_id: string; submitted_at: string }>;
-  if (pageIds.length === 0) return { rows: [], total };
+  if (pageIds.length === 0) return { rows: [], total, totalAll };
 
   const placeholders = pageIds.map(() => "?").join(",");
   const [ansRows] = await db.execute(
@@ -156,7 +180,7 @@ export async function getSubmissionsPaged(
     sub.answers[row.question_id] = row.value;
   }
 
-  return { rows: Array.from(grouped.values()), total };
+  return { rows: Array.from(grouped.values()), total, totalAll };
 }
 
 /** 单题统计（数据页按题懒加载用） */

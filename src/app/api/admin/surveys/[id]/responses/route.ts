@@ -29,8 +29,18 @@ export async function GET(
   const sp = req.nextUrl.searchParams;
   const page = Math.max(1, parseInt(sp.get("page") ?? "1") || 1);
   const pageSize = Math.min(200, Math.max(1, parseInt(sp.get("page_size") ?? "20") || 20));
-  const { rows, total } = await getSubmissionsPaged(id, pageSize, (page - 1) * pageSize);
-  return NextResponse.json({ submissions: rows, total, page, page_size: pageSize });
+  const q = (sp.get("q") ?? "").trim().slice(0, 100);
+  let field = sp.get("field") ?? "all";
+  if (field !== "all") {
+    // 题目必须属于本登记表，否则退回全字段，防越权试探他表数据
+    const questions = await getQuestions(id);
+    if (!questions.some((qq) => qq.id === field)) field = "all";
+  }
+  const { rows, total, totalAll } = await getSubmissionsPaged(id, pageSize, (page - 1) * pageSize, {
+    q,
+    field,
+  });
+  return NextResponse.json({ submissions: rows, total, total_all: totalAll, page, page_size: pageSize });
 }
 
 /** 修改指定答卷——仅超级管理员。body: { submission_id, answers: [{questionId, value}] }
