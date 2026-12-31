@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "🚀 启动问卷月..."
+echo "🚀 启动访客登记系统..."
 echo ""
 
 # Force kill all lingering processes

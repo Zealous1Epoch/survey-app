@@ -12,7 +12,7 @@ export async function POST(
 
     const survey = getSurvey(surveyId);
     if (!survey) {
-      return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+      return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
     }
 
     const body = await req.json();
@@ -24,7 +24,7 @@ export async function POST(
       return NextResponse.json({ error: "请至少回答一题" }, { status: 400 });
     }
 
-    // 验证答案的 questionId 是否属于该问卷
+    // 验证答案的 questionId 是否属于该登记表
     const questions = getQuestions(surveyId);
     const validQuestionIds = new Set(questions.map((q) => q.id));
     const invalidAnswers = answers.filter((a) => !validQuestionIds.has(a.questionId));

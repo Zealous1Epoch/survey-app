@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>问卷调查</title>
+<title>访客登记</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -575,7 +575,7 @@ function renderQuestion(idx) {
   if (idx < total - 1) {
     html += `<button class="btn btn-primary" onclick="nextQuestion()" id="nextBtn">下一题 →</button>`;
   } else {
-    html += `<button class="btn btn-submit" onclick="submitSurvey()" id="submitBtn">提交问卷</button>`;
+    html += `<button class="btn btn-submit" onclick="submitSurvey()" id="submitBtn">提交登记表</button>`;
   }
   html += '</div></div>';
 

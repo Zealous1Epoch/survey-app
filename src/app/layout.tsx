@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "问卷月",
-  description: "私密问卷答题系统",
+  title: "访客登记系统",
+  description: "访客登记与信息收集系统",
 };
 
 export const viewport: Viewport = {

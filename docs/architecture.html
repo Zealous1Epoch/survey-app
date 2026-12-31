@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>问卷月 — 系统架构全景图</title>
+<title>访客登记系统 — 系统架构全景图</title>
 <style>
   :root {
     --bg: #FBF8F4;
@@ -187,8 +187,8 @@
 
 <!-- ====== Header ====== -->
 <header class="header">
-  <h1>📋 问卷月 · 私密问卷系统</h1>
-  <p class="sub">轻量级扫码答题工具 — 匿名问卷 · 数据私密 · 即开即用</p>
+  <h1>📋 访客登记系统 · 私密登记表系统</h1>
+  <p class="sub">轻量级扫码答题工具 — 匿名登记表 · 数据私密 · 即开即用</p>
   <div class="tags">
     <span class="tag tag-red">Next.js 15</span>
     <span class="tag tag-green">better-sqlite3</span>
@@ -255,7 +255,7 @@
   <h2 class="section-title green">数据模型 (ERD)</h2>
   <div class="erd">
     <div class="table-card">
-      <div class="table-card-header red">surveys · 问卷</div>
+      <div class="table-card-header red">surveys · 登记表</div>
       <div class="table-card-body">
         <div class="col-row">
           <span class="col-name">id</span><span class="col-type">TEXT</span><span class="col-key key-pk">PK</span>
@@ -347,7 +347,7 @@
       <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--accent)">数据访问层 <code style="font-weight:400">src/lib/db/</code></h3>
       <ul style="list-style:none;font-size:0.82rem;color:var(--text2);line-height:2">
         <li>📄 <code>db.ts</code> — 建表 + Schema Migration</li>
-        <li>📄 <code>surveys.ts</code> — 问卷 CRUD</li>
+        <li>📄 <code>surveys.ts</code> — 登记表 CRUD</li>
         <li>📄 <code>questions.ts</code> — 题目 CRUD + JSON 解析</li>
         <li>📄 <code>responses.ts</code> — 提交/统计/导出/删除</li>
       </ul>
@@ -355,13 +355,13 @@
     <div class="card">
       <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--green)">API 层 <code style="font-weight:400">src/app/api/</code></h3>
       <ul style="list-style:none;font-size:0.82rem;color:var(--text2);line-height:2">
-        <li>🔌 <code>admin/surveys/</code> — 问卷 CRUD API</li>
+        <li>🔌 <code>admin/surveys/</code> — 登记表 CRUD API</li>
         <li>🔌 <code>admin/.../responses/</code> — 回答查询/删除</li>
         <li>🔌 <code>admin/.../stats/</code> — 统计汇总</li>
         <li>🔌 <code>admin/.../export/</code> — Excel 下载</li>
         <li>🔌 <code>admin/upload/</code> — 图片上传</li>
         <li>🔌 <code>admin/login/</code> — 管理登录</li>
-        <li>🔌 <code>s/[surveyId]/</code> — 公开：问卷+题目</li>
+        <li>🔌 <code>s/[surveyId]/</code> — 公开：登记表+题目</li>
         <li>🔌 <code>s/.../submit/</code> — 公开：单题提交</li>
         <li>🔌 <code>s/.../submit-all/</code> — 公开：批量提交</li>
       </ul>
@@ -371,10 +371,10 @@
     <div class="card">
       <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--gold)">展示层 <code style="font-weight:400">src/app/</code></h3>
       <ul style="list-style:none;font-size:0.82rem;color:var(--text2);line-height:2">
-        <li>🖥 <code>admin/</code> — 问卷列表 · 仪表盘</li>
-        <li>🖥 <code>admin/surveys/new/</code> — 创建问卷</li>
+        <li>🖥 <code>admin/</code> — 登记表列表 · 仪表盘</li>
+        <li>🖥 <code>admin/surveys/new/</code> — 创建登记表</li>
         <li>🖥 <code>admin/surveys/[id]/</code> — 数据统计 + 透视表</li>
-        <li>🖥 <code>admin/surveys/[id]/edit/</code> — 编辑问卷</li>
+        <li>🖥 <code>admin/surveys/[id]/edit/</code> — 编辑登记表</li>
         <li>🖥 <code>admin/surveys/[id]/qrcode/</code> — QR 码展示</li>
         <li>🖥 <code>admin/login/</code> — 管理登录页</li>
         <li>📱 <code>s/[surveyId]/</code> — 多步逐题作答</li>
@@ -405,11 +405,11 @@
         <tr><th>方法</th><th>路由</th><th>说明</th></tr>
       </thead>
       <tbody>
-        <tr><td><span class="method m-get">GET</span></td><td><code>/api/admin/surveys</code></td><td>问卷列表（含题目数/回答数）</td></tr>
-        <tr><td><span class="method m-post">POST</span></td><td><code>/api/admin/surveys</code></td><td>创建问卷 + 批量添加题目</td></tr>
-        <tr><td><span class="method m-get">GET</span></td><td><code>/api/admin/surveys/[id]</code></td><td>问卷详情（含题目列表）</td></tr>
-        <tr><td><span class="method m-put">PUT</span></td><td><code>/api/admin/surveys/[id]</code></td><td>更新问卷 + 替换所有题目</td></tr>
-        <tr><td><span class="method m-del">DEL</span></td><td><code>/api/admin/surveys/[id]</code></td><td>删除问卷（级联删除题目和回答）</td></tr>
+        <tr><td><span class="method m-get">GET</span></td><td><code>/api/admin/surveys</code></td><td>登记表列表（含题目数/回答数）</td></tr>
+        <tr><td><span class="method m-post">POST</span></td><td><code>/api/admin/surveys</code></td><td>创建登记表 + 批量添加题目</td></tr>
+        <tr><td><span class="method m-get">GET</span></td><td><code>/api/admin/surveys/[id]</code></td><td>登记表详情（含题目列表）</td></tr>
+        <tr><td><span class="method m-put">PUT</span></td><td><code>/api/admin/surveys/[id]</code></td><td>更新登记表 + 替换所有题目</td></tr>
+        <tr><td><span class="method m-del">DEL</span></td><td><code>/api/admin/surveys/[id]</code></td><td>删除登记表（级联删除题目和回答）</td></tr>
         <tr><td><span class="method m-get">GET</span></td><td><code>/api/admin/surveys/[id]/responses</code></td><td>按人分组的提交数据（透视表）</td></tr>
         <tr><td><span class="method m-del">DEL</span></td><td><code>/api/admin/surveys/[id]/responses</code></td><td>删除单条/清空全部回答</td></tr>
         <tr><td><span class="method m-get">GET</span></td><td><code>/api/admin/surveys/[id]/stats</code></td><td>每题统计汇总（柱状图数据）</td></tr>
@@ -427,7 +427,7 @@
         <tr><th>方法</th><th>路由</th><th>说明</th></tr>
       </thead>
       <tbody>
-        <tr><td><span class="method m-get">GET</span></td><td><code>/api/s/[surveyId]</code></td><td>问卷 + 全部题目（多步流用）</td></tr>
+        <tr><td><span class="method m-get">GET</span></td><td><code>/api/s/[surveyId]</code></td><td>登记表 + 全部题目（多步流用）</td></tr>
         <tr><td><span class="method m-post">POST</span></td><td><code>/api/s/[surveyId]/submit-all</code></td><td>批量提交所有答案</td></tr>
         <tr><td><span class="method m-get">GET</span></td><td><code>/api/s/[surveyId]/[questionId]</code></td><td>单题详情（单题流用）</td></tr>
         <tr><td><span class="method m-post">POST</span></td><td><code>/api/s/.../.../submit</code></td><td>提交单题答案</td></tr>
@@ -476,7 +476,7 @@
       <div class="flow-step box-green">✅ 成功<br><small>自动跳转</small></div>
     </div>
     <p style="font-size:0.8rem;color:var(--muted);margin-top:12px">
-      适合现场每题贴一张独立二维码的场景。目前 QR 码页面生成的是多步流的问卷码。
+      适合现场每题贴一张独立二维码的场景。目前 QR 码页面生成的是多步流的登记表码。
     </p>
   </div>
 </div>
@@ -489,9 +489,9 @@
     <div class="flow" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
       <div class="flow-step box-gray">🔐 登录<br><small>/admin/login</small></div>
       <span class="flow-arrow">→</span>
-      <div class="flow-step box-red">📋 问卷列表<br><small>/admin</small></div>
+      <div class="flow-step box-red">📋 登记表列表<br><small>/admin</small></div>
       <span class="flow-arrow">→</span>
-      <div class="flow-step box-gray">➕ 创建问卷<br><small>+ 批量加题</small></div>
+      <div class="flow-step box-gray">➕ 创建登记表<br><small>+ 批量加题</small></div>
       <span class="flow-arrow">|</span>
       <div class="flow-step box-green">📊 数据查看<br><small>统计 + 透视表</small></div>
       <span class="flow-arrow">|</span>
@@ -505,7 +505,7 @@
   <div class="code-block">
 <span class="cm">// src/app/admin/surveys/[id]/page.tsx — useEffect 内并行请求</span>
 <span class="fn">Promise.all</span>([
-  <span class="fn">fetch</span>(<span class="str">`/api/admin/surveys/${id}`</span>),      <span class="cm">// → 问卷信息 + 题目列表</span>
+  <span class="fn">fetch</span>(<span class="str">`/api/admin/surveys/${id}`</span>),      <span class="cm">// → 登记表信息 + 题目列表</span>
   <span class="fn">fetch</span>(<span class="str">`/api/admin/surveys/${id}/stats`</span>), <span class="cm">// → 每题统计 {total, values: {A:n, B:m}}</span>
   <span class="fn">fetch</span>(<span class="str">`/api/admin/surveys/${id}/responses`</span>), <span class="cm">// → 每人一行的透视数据</span>
 ])
@@ -598,7 +598,7 @@
         <li><strong>受控组件：</strong>QuestionEditor 接收 value+onChange</li>
         <li><strong>状态提升：</strong>题目数据由页面持有，编辑器无内部状态</li>
         <li><strong>不可变更新：</strong>onChange 传新数组，不修改原数组</li>
-        <li>问卷编辑页 = 创建页的复用变体（预填数据）</li>
+        <li>登记表编辑页 = 创建页的复用变体（预填数据）</li>
       </ul>
     </div>
   </div>
@@ -636,7 +636,7 @@
 </div>
 
 <div class="footer">
-  问卷月 · MuGuang · SQLite + Next.js 15 · 数据全程私密
+  访客登记系统 · MuGuang · SQLite + Next.js 15 · 数据全程私密
 </div>
 
 </div>

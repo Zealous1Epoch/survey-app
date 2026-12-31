@@ -8,8 +8,8 @@ export async function GET() {
     const surveys = getSurveys();
     return NextResponse.json(surveys);
   } catch (error) {
-    console.error("获取问卷列表失败:", error);
-    return NextResponse.json({ error: "获取问卷列表失败" }, { status: 500 });
+    console.error("获取登记表列表失败:", error);
+    return NextResponse.json({ error: "获取登记表列表失败" }, { status: 500 });
   }
 }
 
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "标题不能为空" }, { status: 400 });
     }
 
-    // 事务：题目写入失败时整单回滚，不留空问卷壳
+    // 事务：题目写入失败时整单回滚，不留空登记表壳
     const survey = getDb().transaction(() => {
       const created = createSurvey({ title: title.trim(), description, redirect_url });
       if (questions && Array.isArray(questions)) {
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(survey, { status: 201 });
   } catch (error) {
-    console.error("创建问卷失败:", error);
-    return NextResponse.json({ error: "创建问卷失败" }, { status: 500 });
+    console.error("创建登记表失败:", error);
+    return NextResponse.json({ error: "创建登记表失败" }, { status: 500 });
   }
 }

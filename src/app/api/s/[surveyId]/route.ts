@@ -10,7 +10,7 @@ export async function GET(
     const { surveyId } = await params;
     const survey = getSurvey(surveyId);
     if (!survey) {
-      return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+      return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
     }
 
     const rawQuestions = getQuestions(surveyId);
@@ -38,7 +38,7 @@ export async function GET(
       questions,
     });
   } catch (error) {
-    console.error("获取问卷失败:", error);
-    return NextResponse.json({ error: "获取问卷失败" }, { status: 500 });
+    console.error("获取登记表失败:", error);
+    return NextResponse.json({ error: "获取登记表失败" }, { status: 500 });
   }
 }

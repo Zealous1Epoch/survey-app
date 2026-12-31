@@ -145,7 +145,7 @@ export default function NewSurveyPage() {
         <div>
           <LinkBack />
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
-            创建问卷
+            创建登记表
           </h1>
         </div>
         <button
@@ -191,7 +191,7 @@ export default function NewSurveyPage() {
               disabled={generating || (!genText.trim() && !genFile)}
               onClick={handleGenerate}
             >
-              {generating ? "生成中..." : "生成问卷"}
+              {generating ? "生成中..." : "生成登记表"}
             </button>
           </div>
           {genError && (
@@ -205,7 +205,7 @@ export default function NewSurveyPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="card space-y-5">
           <div>
-            <label className="mb-1.5 block text-sm font-medium">问卷标题 <span style={{ color: "var(--accent)" }}>*</span></label>
+            <label className="mb-1.5 block text-sm font-medium">登记表标题 <span style={{ color: "var(--accent)" }}>*</span></label>
             <input
               type="text"
               value={title}
@@ -221,7 +221,7 @@ export default function NewSurveyPage() {
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="问卷说明文字..."
+              placeholder="登记表说明文字..."
               rows={2}
               className="textarea-field"
             />
@@ -255,7 +255,7 @@ export default function NewSurveyPage() {
           className="btn-primary w-full py-3 text-base"
           style={{ minHeight: 48 }}
         >
-          {saving ? "创建中..." : "创建问卷"}
+          {saving ? "创建中..." : "创建登记表"}
         </button>
       </form>
     </div>

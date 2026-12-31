@@ -74,7 +74,7 @@ export default function AdminLayout({
     return (
       <div className="flex min-h-screen items-center justify-center px-5" style={{ background: "var(--bg-primary)" }}>
         <div className="card" style={{ maxWidth: 400, width: "100%" }}>
-          <h1 className="mb-2 text-xl font-bold" style={{ color: "var(--text-primary)" }}>问卷管理后台</h1>
+          <h1 className="mb-2 text-xl font-bold" style={{ color: "var(--text-primary)" }}>访客登记系统</h1>
           <p className="mb-6 text-sm" style={{ color: "var(--text-secondary)" }}>请输入访问密钥以继续</p>
           <input
             type="password"
@@ -106,7 +106,7 @@ export default function AdminLayout({
             className="text-lg font-semibold tracking-tight"
             style={{ color: "var(--text-primary)", letterSpacing: "-0.01em" }}
           >
-            <span style={{ color: "var(--accent)" }}></span> 问卷管理
+            <span style={{ color: "var(--accent)" }}></span> 登记表管理
           </Link>
           <button
             onClick={() => {

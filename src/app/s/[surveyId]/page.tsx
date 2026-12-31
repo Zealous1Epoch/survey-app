@@ -301,7 +301,7 @@ export default function SurveyAnswerPage({
   if (error || !survey) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-5" style={{ background: "var(--bg-primary)" }}>
-        <p className="mb-2 text-lg font-semibold" style={{ color: "var(--accent)" }}>{error || "问卷不存在"}</p>
+        <p className="mb-2 text-lg font-semibold" style={{ color: "var(--accent)" }}>{error || "登记表不存在"}</p>
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>请确认链接是否正确</p>
       </div>
     );
@@ -500,7 +500,7 @@ export default function SurveyAnswerPage({
                 disabled={submitting}
                 className="btn-primary"
               >
-                {submitting ? "提交中..." : isLast ? "提交问卷" : "下一题"}
+                {submitting ? "提交中..." : isLast ? "提交登记表" : "下一题"}
               </button>
             </div>
           </div>

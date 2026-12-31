@@ -22,13 +22,13 @@ export async function GET(
     const { id } = await params;
     const survey = getSurvey(id);
     if (!survey) {
-      return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+      return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
     }
     const questions = getQuestions(id).map(sanitizeQuestion);
     return NextResponse.json({ ...survey, questions });
   } catch (error) {
-    console.error("获取问卷详情失败:", error);
-    return NextResponse.json({ error: "获取问卷详情失败" }, { status: 500 });
+    console.error("获取登记表详情失败:", error);
+    return NextResponse.json({ error: "获取登记表详情失败" }, { status: 500 });
   }
 }
 
@@ -41,7 +41,7 @@ export async function PUT(
 
     const survey = getSurvey(id);
     if (!survey) {
-      return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+      return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
     }
 
     const body = await req.json();
@@ -101,8 +101,8 @@ export async function PUT(
 
     return NextResponse.json(getSurvey(id));
   } catch (error) {
-    console.error("更新问卷失败:", error);
-    return NextResponse.json({ error: "更新问卷失败" }, { status: 500 });
+    console.error("更新登记表失败:", error);
+    return NextResponse.json({ error: "更新登记表失败" }, { status: 500 });
   }
 }
 
@@ -115,11 +115,11 @@ export async function DELETE(
 
     const deleted = deleteSurvey(id);
     if (!deleted) {
-      return NextResponse.json({ error: "问卷不存在" }, { status: 404 });
+      return NextResponse.json({ error: "登记表不存在" }, { status: 404 });
     }
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("删除问卷失败:", error);
-    return NextResponse.json({ error: "删除问卷失败" }, { status: 500 });
+    console.error("删除登记表失败:", error);
+    return NextResponse.json({ error: "删除登记表失败" }, { status: 500 });
   }
 }
