@@ -53,7 +53,7 @@ export async function getSurveys(userId?: string): Promise<SurveyWithCounts[]> {
   const db = await getDb();
   let sql = `SELECT s.*, u.username as creator_name,
       (SELECT COUNT(*) FROM questions WHERE survey_id = s.id) as question_count,
-      (SELECT COUNT(DISTINCT r.id) FROM responses r WHERE r.survey_id = s.id) as response_count
+      (SELECT COUNT(DISTINCT r.submission_id) FROM responses r WHERE r.survey_id = s.id AND r.submission_id != '') as response_count
      FROM surveys s LEFT JOIN users u ON u.id = s.user_id`;
   const params: string[] = [];
 

@@ -179,9 +179,6 @@ export default function SurveyDataPage() {
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
               {surveyTitle}
             </h1>
-            <p className="nums mt-1 text-sm" style={{ color: "var(--text-secondary)" }}>
-              {isFiltering ? `匹配 ${total} 条 · 共 ${allTotal} 条回答` : `${allTotal} 条回答`}
-            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href={`/admin/surveys/${id}/qrcode`} className="btn-secondary text-xs sm:text-sm px-3 sm:px-4 py-2" style={{ borderColor: "var(--accent-green)", color: "var(--accent-green)" }}>
@@ -217,10 +214,7 @@ export default function SurveyDataPage() {
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
           {/* Toolbar: 搜索范围 + 关键词 */}
           <div style={{ padding: "1.1rem 1.5rem", borderBottom: "1px solid var(--border-light)" }}>
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-medium flex-shrink-0" style={{ color: "var(--text-secondary)" }}>
-                详细数据（每人一行）
-              </p>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-end">
               <div className="flex items-center gap-2">
                 <select
                   value={scope}
